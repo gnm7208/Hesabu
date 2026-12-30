@@ -194,3 +194,42 @@ def test_arrears_zero_after_full_payment(client):
     data = resp.get_json()
     paid = next(r for r in data if r["group_member_id"] == member["id"])
     assert paid["arrears_cents"] == 0
+
+
+def _import_hidden(client, token, group, sender):
+    resp = client.post(
+        f"/api/v1/groups/{group['id']}/contributions/import",
+        headers=auth_headers(token),
+        json={
+            "raw_text": f"TCO7A1B2C3 Confirmed. You have received Ksh500.00 from {sender} "
+            "0712***671 on 24/3/26 at 2:30 PM. New M-PESA balance is Ksh1,200.00."
+        },
+    )
+    assert resp.status_code == 201
+    return resp.get_json()["imported"][0]
+
+
+def test_hidden_number_matches_when_the_name_agrees(client):
+    token, _ = register_user(client, "hidden@example.com")
+    group = create_group(client, token)
+    member = add_member(client, token, group["id"], "Grace Wanjiru", "254712345671")
+    row = _import_hidden(client, token, group, "GRACE WANJIRU")
+    assert row["match_confidence"] == "auto"
+    assert row["group_member_id"] == member["id"]
+
+
+def test_hidden_number_is_left_for_review_when_the_name_differs(client):
+    token, _ = register_user(client, "hiddenother@example.com")
+    group = create_group(client, token)
+    add_member(client, token, group["id"], "Grace Wanjiru", "254712345671")
+    row = _import_hidden(client, token, group, "PETER OTIENO")
+    assert row["match_confidence"] == "unmatched"
+
+
+def test_hidden_number_is_left_for_review_when_two_members_fit(client):
+    token, _ = register_user(client, "hiddentwins@example.com")
+    group = create_group(client, token)
+    add_member(client, token, group["id"], "Grace Wanjiru", "254712345671")
+    add_member(client, token, group["id"], "Mary Wanjiru", "254712999671")
+    row = _import_hidden(client, token, group, "J WANJIRU")
+    assert row["match_confidence"] == "unmatched"

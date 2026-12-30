@@ -75,3 +75,23 @@ def test_multiline_input_mixes_valid_and_invalid():
     parsed, unparsed = parse_mpesa_text(text)
     assert len(parsed) == 2
     assert unparsed == [invalid]
+
+
+def test_number_partly_hidden_by_mpesa_keeps_its_visible_digits():
+    text = (
+        "TCO7A1B2C3 Confirmed. You have received Ksh500.00 from JOHN KAMAU 0722***000 "
+        "on 24/3/26 at 2:30 PM. New M-PESA balance is Ksh12,450.00."
+    )
+    (row,), unparsed = parse_mpesa_text(text)
+    assert unparsed == []
+    assert row["phone"] is None
+    assert row["phone_parts"] == ("254722", "000")
+    assert row["sender_name"] == "John Kamau"
+    assert row["amount_cents"] == 50000
+
+
+def test_number_with_too_little_showing_goes_to_unparsed():
+    text = "TCO7A1B2C4 Confirmed. You have received Ksh500.00 from JOHN KAMAU 072*****0 on 24/3/26 at 2:30 PM."
+    parsed, unparsed = parse_mpesa_text(text)
+    assert parsed == []
+    assert unparsed == [text]

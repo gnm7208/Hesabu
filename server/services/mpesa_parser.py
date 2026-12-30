@@ -9,20 +9,22 @@ till/paybill "buy goods"/"pay bill"):
 
     RJ45XXXXXX Confirmed. Ksh1,000.00 received from JANE DOE 0722111222 on 5/8/26
     at 10:15 AM. Account Number CONTRIB. New Utility balance is Ksh45,320.00.
+
+Since March 2026 M-PESA hides the middle digits of the sender's number (0722***000).
 """
 
 import re
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
-from server.utils.phone import normalize_phone
+from server.utils.phone import normalize_phone, split_masked_phone
 
 _CONFIRMATION_RE = re.compile(
     r"(?P<code>[A-Z0-9]{10})\s+Confirmed\.\s*"
     r"(?:You have received\s+Ksh(?P<amount1>[\d,]+\.\d{2})\s+from"
     r"|Ksh(?P<amount2>[\d,]+\.\d{2})\s+received from)\s+"
     r"(?P<name>[A-Za-z'\.\- ]+?)\s+"
-    r"(?P<phone>(?:\+?254|0)\d{9})\s+"
+    r"(?P<phone>(?:\+?254|0)\d{9}|\+?\d{3,6}[*xX•]+\d{0,6})\s+"
     r"on\s+(?P<date>\d{1,2}/\d{1,2}/\d{2,4})\s+"
     r"at\s+(?P<time>\d{1,2}:\d{2}\s?[APap][Mm])",
     re.IGNORECASE,
@@ -55,8 +57,9 @@ def _parse_datetime(date_str: str, time_str: str) -> datetime | None:
 def parse_mpesa_text(raw_text: str) -> tuple[list[dict], list[str]]:
     """One M-PESA confirmation SMS per line. Returns (parsed, unparsed).
 
-    `parsed` rows: code, amount_cents, sender_name, phone (normalized 2547XXXXXXXX),
-    contributed_at, raw_text. `unparsed` is the raw text of lines that look like a
+    `parsed` rows: code, amount_cents, sender_name, phone (normalized 2547XXXXXXXX, or
+    None when M-PESA hid part of it), phone_parts (the visible (start, end) digits of a
+    hidden number, else None), contributed_at, raw_text. `unparsed` is the raw text of lines that look like a
     confirmation (contain "confirmed") but didn't match the expected shape, so a
     treasurer can review them by hand instead of them being silently dropped.
     """
@@ -76,9 +79,10 @@ def parse_mpesa_text(raw_text: str) -> tuple[list[dict], list[str]]:
 
         amount_raw = match.group("amount1") or match.group("amount2")
         phone = normalize_phone(match.group("phone"))
+        phone_parts = split_masked_phone(match.group("phone"))
         contributed_at = _parse_datetime(match.group("date"), match.group("time"))
 
-        if phone is None or contributed_at is None:
+        if (phone is None and phone_parts is None) or contributed_at is None:
             unparsed.append(line)
             continue
 
@@ -88,6 +92,7 @@ def parse_mpesa_text(raw_text: str) -> tuple[list[dict], list[str]]:
                 "amount_cents": _parse_amount_cents(amount_raw),
                 "sender_name": " ".join(match.group("name").split()).title(),
                 "phone": phone,
+                "phone_parts": phone_parts,
                 "contributed_at": contributed_at,
                 "raw_text": line,
             }

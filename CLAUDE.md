@@ -24,7 +24,9 @@ statements) exists to support that.
 Pure text-in, structured-data-out. `parse_mpesa_text(raw_text)` takes one M-PESA confirmation
 SMS per line and returns `(parsed, unparsed)`:
 - `parsed`: list of dicts with `code`, `amount_cents`, `sender_name`, `phone` (normalized to
-  `2547XXXXXXXX`), `contributed_at`, `raw_text`.
+  `2547XXXXXXXX`), `phone_parts`, `contributed_at`, `raw_text`. M-PESA has hidden the middle
+  digits of senders' numbers since March 2026; then `phone` is None and `phone_parts` holds the
+  visible start and end. Matching on those also needs a shared name and a single candidate.
 - `unparsed`: raw lines that looked like a confirmation but didn't match, for manual review.
 
 `Contribution.match_confidence` has four values: `auto` (phone matched a member at import

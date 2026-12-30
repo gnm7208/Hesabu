@@ -8,6 +8,28 @@ from server.utils.errors import APIError, NotFoundError
 from server.utils.schedule import periods_elapsed
 
 
+def _find_member(row, members):
+    """The one member this payment came from, or None if that is not certain.
+
+    A full number is proof on its own. A partly hidden one is not: a stranger can share
+    the visible digits, so a name must agree too, and only one member may fit.
+    """
+    if row["phone"]:
+        return next((m for m in members if m.phone == row["phone"]), None)
+
+    lead, tail = row["phone_parts"]
+    sender_names = set(row["sender_name"].lower().split())
+    candidates = [
+        m
+        for m in members
+        if m.phone
+        and m.phone.startswith(lead)
+        and m.phone.endswith(tail)
+        and sender_names & set(m.full_name.lower().split())
+    ]
+    return candidates[0] if len(candidates) == 1 else None
+
+
 class ContributionService:
     @staticmethod
     def create_manual(group_id, recorded_by, data):
@@ -48,10 +70,7 @@ class ContributionService:
     def import_from_text(group_id, recorded_by, raw_text):
         parsed, unparsed = parse_mpesa_text(raw_text)
 
-        members_by_phone = {
-            m.phone: m
-            for m in db.session.query(GroupMember).filter_by(group_id=group_id, status="active")
-        }
+        members = db.session.query(GroupMember).filter_by(group_id=group_id, status="active").all()
         existing_codes = {
             code
             for (code,) in db.session.query(Contribution.mpesa_code).filter(
@@ -66,7 +85,7 @@ class ContributionService:
                 duplicates.append(row)
                 continue
 
-            member = members_by_phone.get(row["phone"])
+            member = _find_member(row, members)
             contribution = Contribution(
                 group_id=group_id,
                 group_member_id=member.id if member else None,
