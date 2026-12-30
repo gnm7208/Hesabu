@@ -23,6 +23,31 @@ class ContributionImportSchema(Schema):
     raw_text = fields.Str(required=True, validate=validate.Length(min=1))
 
 
+class StatementPaymentSchema(Schema):
+    class Meta:
+        unknown = EXCLUDE
+
+    code = fields.Str(required=True, validate=validate.Regexp(r"^[A-Za-z0-9]{10}$"))
+    # The column is a 32-bit integer, so anything larger would fail inside the database.
+    amount_cents = fields.Int(required=True, validate=validate.Range(min=1, max=2_000_000_000))
+    contributed_at = fields.NaiveDateTime(required=True)
+    sender_name = fields.Str(load_default="", validate=validate.Length(max=120))
+    phone = fields.Str(load_default="", validate=validate.Length(max=20))
+    details = fields.Str(load_default="", validate=validate.Length(max=500))
+    group_member_id = fields.Str(load_default=None, allow_none=True)
+
+
+class StatementImportSchema(Schema):
+    class Meta:
+        unknown = EXCLUDE
+
+    payments = fields.List(
+        fields.Nested(StatementPaymentSchema),
+        required=True,
+        validate=validate.Length(min=1, max=500),
+    )
+
+
 class ContributionResolveSchema(Schema):
     class Meta:
         unknown = EXCLUDE

@@ -53,6 +53,8 @@ reconciliation is the part nobody has solved.
 
 - Treasurers create a **group**, set the expected contribution amount/frequency, and add
   **members** (tracked by name + phone, with or without their own login).
+- Upload an M-PESA **statement** (PDF, locked or not, or CSV). It is read in the browser, the
+  treasurer ticks the payments that belong to the group, and only those are sent.
 - Paste in raw M-PESA confirmation SMS text (one per line) and Hesabu's **parser** extracts the
   transaction code, amount, sender name/phone, and timestamp — then matches each line to a
   group member by phone number.
@@ -125,7 +127,7 @@ All routes are prefixed `/api/v1`.
 | Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `DELETE /auth/me` (password in body; erases own groups, unlinks memberships elsewhere) |
 | Groups | `POST /groups`, `GET /groups`, `GET /groups/<id>`, `PATCH /groups/<id>` |
 | Members | `POST /groups/<id>/members`, `GET /groups/<id>/members`, `PATCH .../<member_id>`, `DELETE .../<member_id>` |
-| Contributions | `POST /groups/<id>/contributions`, `GET /groups/<id>/contributions`, `POST /groups/<id>/contributions/import`, `PATCH .../<contribution_id>/resolve`, `GET /groups/<id>/arrears` |
+| Contributions | `POST /groups/<id>/contributions`, `GET /groups/<id>/contributions`, `POST /groups/<id>/contributions/import`, `POST /groups/<id>/contributions/import-statement`, `PATCH .../<contribution_id>/resolve`, `GET /groups/<id>/arrears` |
 | Payouts | `GET /groups/<id>/payouts`, `POST .../payouts/round`, `PUT .../payouts/order`, `PATCH .../payouts/<payout_id>`, `DELETE .../payouts/waiting` |
 | Loans | `GET/POST /groups/<id>/loans`, `DELETE .../loans/<loan_id>`, `POST .../loans/<loan_id>/repayments`, `DELETE .../repayments/<repayment_id>` |
 | Statements | `POST /groups/<id>/statements`, `GET /groups/<id>/statements`, `GET .../<statement_id>` |

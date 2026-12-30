@@ -233,3 +233,101 @@ def test_hidden_number_is_left_for_review_when_two_members_fit(client):
     add_member(client, token, group["id"], "Mary Wanjiru", "254712999671")
     row = _import_hidden(client, token, group, "J WANJIRU")
     assert row["match_confidence"] == "unmatched"
+
+
+def test_pasting_the_same_message_twice_records_it_once(client):
+    token, _ = register_user(client, "twice@example.com")
+    group = create_group(client, token)
+    sms = (
+        "TCO7A1B2C4 Confirmed. You have received Ksh500.00 from GRACE WANJIRU "
+        "0712345671 on 24/3/26 at 2:30 PM. New M-PESA balance is Ksh1,200.00."
+    )
+    resp = client.post(
+        f"/api/v1/groups/{group['id']}/contributions/import",
+        headers=auth_headers(token),
+        json={"raw_text": f"{sms}\n{sms}"},
+    )
+    assert resp.status_code == 201
+    assert len(resp.get_json()["imported"]) == 1
+    assert resp.get_json()["duplicate_count"] == 1
+
+
+def _import_statement(client, token, group, *payments):
+    base = {
+        "code": "TCO7A1B2C5",
+        "amount_cents": 50000,
+        "contributed_at": "2026-03-24T14:30:00",
+        "sender_name": "GRACE WANJIRU",
+        "phone": "0712***671",
+        "details": "Funds from 0712***671 GRACE WANJIRU",
+    }
+    return client.post(
+        f"/api/v1/groups/{group['id']}/contributions/import-statement",
+        headers=auth_headers(token),
+        json={"payments": [{**base, **payment} for payment in payments]},
+    )
+
+
+def test_statement_payments_keep_the_treasurers_choice(client):
+    token, _ = register_user(client, "statement@example.com")
+    group = create_group(client, token)
+    grace = add_member(client, token, group["id"], "Grace Wanjiru", "254712345671")
+    peter = add_member(client, token, group["id"], "Peter Otieno", "254722000111")
+    resp = _import_statement(
+        client,
+        token,
+        group,
+        {"code": "TCO7A1B2D1", "group_member_id": grace["id"]},
+        {"code": "TCO7A1B2D2", "group_member_id": peter["id"]},
+        {"code": "TCO7A1B2D3", "group_member_id": None},
+        {"code": "tco7a1b2d1", "group_member_id": grace["id"]},
+    )
+    assert resp.status_code == 201
+    data = resp.get_json()
+    assert [(r["group_member_id"], r["match_confidence"]) for r in data["imported"]] == [
+        (grace["id"], "auto"),
+        (peter["id"], "resolved"),
+        (None, "unmatched"),
+    ]
+    assert data["duplicate_count"] == 1
+    assert data["imported"][0]["contributed_at"] == "2026-03-24T14:30:00"
+
+
+def test_statement_payment_with_no_number_is_saved_for_review(client):
+    token, _ = register_user(client, "nonumber@example.com")
+    group = create_group(client, token)
+    resp = _import_statement(client, token, group, {"phone": "", "sender_name": ""})
+    assert resp.status_code == 201
+    assert resp.get_json()["imported"][0]["match_confidence"] == "unmatched"
+
+
+def test_statement_import_refuses_another_groups_member_and_saves_nothing(client):
+    token, _ = register_user(client, "othergroup@example.com")
+    group = create_group(client, token)
+    other = create_group(client, token, name="Other")
+    stranger = add_member(client, token, other["id"], "Grace Wanjiru", "254712345671")
+    resp = _import_statement(
+        client,
+        token,
+        group,
+        {"group_member_id": None},
+        {"code": "TCO7A1B2C6", "group_member_id": stranger["id"]},
+    )
+    assert resp.status_code == 404
+    listed = client.get(f"/api/v1/groups/{group['id']}/contributions", headers=auth_headers(token))
+    assert listed.get_json() == []
+
+
+def test_statement_import_refuses_bad_rows(client):
+    token, _ = register_user(client, "badrows@example.com")
+    group = create_group(client, token)
+    for bad in ({"amount_cents": 0}, {"amount_cents": 2**31}, {"code": "SHORT"}):
+        assert _import_statement(client, token, group, bad).status_code == 400
+    assert _import_statement(client, token, group).status_code == 400
+
+
+def test_statement_import_requires_treasurer(client):
+    token, _ = register_user(client, "stmttreasurer@example.com")
+    group = create_group(client, token)
+    outsider, _ = register_user(client, "stmtoutsider@example.com")
+    assert _import_statement(client, outsider, group, {}).status_code == 403

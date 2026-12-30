@@ -32,12 +32,20 @@ SMS per line and returns `(parsed, unparsed)`:
 `Contribution.match_confidence` has four values: `auto` (phone matched a member at import
 time), `manual` (fully hand-entered by the treasurer, never went through the parser),
 `unmatched` (parsed fine, no member has that phone), `resolved` (a treasurer manually linked
-an `unmatched` row to a member via `PATCH .../contributions/<id>/resolve`).
+an `unmatched` row to a member via `PATCH .../contributions/<id>/resolve`, or picked a member
+the server would not have while uploading a statement).
 
 Deliberately has **no knowledge of groups or members** — matching a parsed row to a
 `GroupMember` by phone is `contribution_service.py`'s job. Keep that separation: it's what
 makes the parser testable in isolation and reusable if the input format changes (till vs
 paybill vs P2P all share the same shape with minor wording differences).
+
+## Statement upload (`client/src/lib/statement.ts`, `statementFile.ts`)
+
+A statement also lists the treasurer's private spending, so the file and its password must never
+leave the browser. Only ticked rows go to `POST .../contributions/import-statement`. Safaricom
+publishes no layout, so the reader relies on the column headings and on what a word looks like,
+never on the wording in "Details". PDF text arrives with neighbouring cells joined together.
 
 ## Conventions
 

@@ -66,6 +66,30 @@ def import_contributions(group_id):
         return server_error(e)
 
 
+@bp.route("/groups/<group_id>/contributions/import-statement", methods=["POST"])
+@jwt_required()
+@treasurer_required
+@limiter.limit("10 per minute")
+def import_statement(group_id):
+    try:
+        user = get_current_user()
+        data = request.get_json() or {}
+        result = ContributionService.import_from_statement(group_id, user.id, data)
+        return jsonify(
+            {
+                "imported": ContributionSchema(many=True).dump(result["imported"]),
+                "duplicate_count": len(result["duplicates"]),
+                "unparsed": [],
+            }
+        ), 201
+    except APIError as e:
+        db.session.rollback()
+        return jsonify(e.to_dict()), e.status_code
+    except Exception as e:
+        db.session.rollback()
+        return server_error(e)
+
+
 @bp.route("/groups/<group_id>/contributions/<contribution_id>/resolve", methods=["PATCH"])
 @jwt_required()
 @treasurer_required

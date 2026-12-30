@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api";
+import type { StatementPayment } from "../lib/statement";
 import type { ArrearsRow, Contribution, ContributionMethod, ImportResult } from "../lib/types";
 
 export interface AddContributionInput {
@@ -39,6 +40,15 @@ export function useImportContributions(groupId: string) {
   return useMutation({
     mutationFn: (rawText: string) =>
       api.post<ImportResult>(`/groups/${groupId}/contributions/import`, { raw_text: rawText }),
+    onSuccess: () => invalidateGroupMoney(queryClient, groupId),
+  });
+}
+
+export function useImportStatement(groupId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payments: (StatementPayment & { group_member_id: string | null })[]) =>
+      api.post<ImportResult>(`/groups/${groupId}/contributions/import-statement`, { payments }),
     onSuccess: () => invalidateGroupMoney(queryClient, groupId),
   });
 }

@@ -1,4 +1,4 @@
-import { Inbox, PenLine, Upload, X } from "lucide-react";
+import { FileUp, Inbox, PenLine, Upload, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import {
   useAddContribution,
@@ -15,6 +15,7 @@ import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { EmptyState, ErrorNote, SkeletonRows } from "../ui/Feedback";
 import { Field, Input, Select, TextArea } from "../ui/Input";
+import { StatementImport } from "./StatementImport";
 
 export function ContributionsPanel({
   groupId,
@@ -33,14 +34,14 @@ export function ContributionsPanel({
   // one row the treasurer is scanning for.
   const showResolveSlot =
     isTreasurer && (contributions ?? []).some((c) => c.match_confidence === "unmatched");
-  const [entry, setEntry] = useState<"import" | "manual" | null>(null);
+  const [entry, setEntry] = useState<"import" | "statement" | "manual" | null>(null);
 
   return (
     <div className="flex flex-col gap-4">
-      {/* The ledger is what this page is for, so the two entry forms are actions
+      {/* The ledger is what this page is for, so the entry forms are actions
           rather than permanent fixtures competing with it for the top of the
           column. Only one can be open — they do the same job by different routes,
-          and showing both invites the wrong one being filled in. */}
+          and showing several invites the wrong one being filled in. */}
       {isTreasurer && (
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -49,6 +50,13 @@ export function ContributionsPanel({
           >
             <Upload size={15} />
             Import M-PESA SMS
+          </Button>
+          <Button
+            variant={entry === "statement" ? "primary" : "secondary"}
+            onClick={() => setEntry((v) => (v === "statement" ? null : "statement"))}
+          >
+            <FileUp size={15} />
+            Upload statement
           </Button>
           <Button
             variant={entry === "manual" ? "primary" : "secondary"}
@@ -66,6 +74,7 @@ export function ContributionsPanel({
       )}
 
       {entry === "import" && <ImportForm groupId={groupId} />}
+      {entry === "statement" && <StatementImport groupId={groupId} currency={group.currency} />}
       {entry === "manual" && <ManualAddForm groupId={groupId} currency={group.currency} />}
 
       {isLoading && (
@@ -143,7 +152,7 @@ export function ContributionsPanel({
             title="No contributions yet"
             hint={
               isTreasurer
-                ? "Paste a batch of M-PESA confirmation messages above to import them."
+                ? "Paste M-PESA messages or upload a statement above to import payments."
                 : "Contributions will appear here once the treasurer records them."
             }
           />

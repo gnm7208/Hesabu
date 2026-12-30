@@ -29,7 +29,8 @@
 - [ ] Loans on a reducing balance, for groups that charge interest that way
 - [ ] Loans and payouts inside the period statement
 - [ ] WhatsApp Business API front-end so the treasurer never leaves WhatsApp
-- [ ] Direct M-PESA statement PDF/CSV upload (beyond pasted SMS text)
+- [x] M-PESA statement upload, PDF or CSV, read in the browser
+- [ ] Try the statement upload on several real Safaricom statements (only made-up ones so far)
 - [ ] Freemium billing per group
 
 ## Frontend

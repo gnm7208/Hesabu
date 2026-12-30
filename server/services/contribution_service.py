@@ -2,9 +2,14 @@ from datetime import datetime
 
 from server.extensions import db
 from server.models import Contribution, Group, GroupMember
-from server.schemas.contribution import ContributionCreateSchema, ContributionResolveSchema
+from server.schemas.contribution import (
+    ContributionCreateSchema,
+    ContributionResolveSchema,
+    StatementImportSchema,
+)
 from server.services.mpesa_parser import parse_mpesa_text
 from server.utils.errors import APIError, NotFoundError
+from server.utils.phone import normalize_phone, split_masked_phone
 from server.utils.schedule import periods_elapsed
 
 
@@ -12,10 +17,13 @@ def _find_member(row, members):
     """The one member this payment came from, or None if that is not certain.
 
     A full number is proof on its own. A partly hidden one is not: a stranger can share
-    the visible digits, so a name must agree too, and only one member may fit.
+    the visible digits, so a name must agree too, and only one member may fit. A statement
+    row may show no usable number at all, and then nobody is matched.
     """
     if row["phone"]:
         return next((m for m in members if m.phone == row["phone"]), None)
+    if not row["phone_parts"]:
+        return None
 
     lead, tail = row["phone_parts"]
     sender_names = set(row["sender_name"].lower().split())
@@ -69,23 +77,64 @@ class ContributionService:
     @staticmethod
     def import_from_text(group_id, recorded_by, raw_text):
         parsed, unparsed = parse_mpesa_text(raw_text)
+        created, duplicates = ContributionService._save_new(group_id, recorded_by, parsed)
+        return {"imported": created, "duplicates": duplicates, "unparsed": unparsed}
 
+    @staticmethod
+    def import_from_statement(group_id, recorded_by, data):
+        """Payments the treasurer ticked from an M-PESA statement.
+
+        The browser reads the file, because a statement also lists the treasurer's own
+        private spending. Only the ticked rows reach this server.
+        """
+        validated = StatementImportSchema().load(data)
+        rows = [
+            {
+                "code": row["code"].upper(),
+                "amount_cents": row["amount_cents"],
+                "sender_name": row["sender_name"],
+                "phone": normalize_phone(row["phone"]) if "*" not in row["phone"] else None,
+                "phone_parts": split_masked_phone(row["phone"]),
+                "contributed_at": row["contributed_at"],
+                "raw_text": row["details"],
+                "group_member_id": row["group_member_id"],
+            }
+            for row in validated["payments"]
+        ]
+        created, duplicates = ContributionService._save_new(group_id, recorded_by, rows)
+        return {"imported": created, "duplicates": duplicates, "unparsed": []}
+
+    @staticmethod
+    def _save_new(group_id, recorded_by, rows):
+        """Save the rows whose M-PESA code is not in the ledger yet."""
         members = db.session.query(GroupMember).filter_by(group_id=group_id, status="active").all()
-        existing_codes = {
+        members_by_id = {member.id: member for member in members}
+        seen_codes = {
             code
             for (code,) in db.session.query(Contribution.mpesa_code).filter(
-                Contribution.mpesa_code.in_([row["code"] for row in parsed])
+                Contribution.mpesa_code.in_([row["code"] for row in rows])
             )
         }
 
         created = []
         duplicates = []
-        for row in parsed:
-            if row["code"] in existing_codes:
+        for row in rows:
+            if row["code"] in seen_codes:
                 duplicates.append(row)
                 continue
+            seen_codes.add(row["code"])
 
             member = _find_member(row, members)
+            confidence = "auto" if member else "unmatched"
+            if "group_member_id" in row:
+                # A treasurer reviewed this one, so their choice stands, even "not yet".
+                chosen = members_by_id.get(row["group_member_id"])
+                if row["group_member_id"] and not chosen:
+                    raise NotFoundError("Member not found in this group")
+                if chosen is not member:
+                    member = chosen
+                    confidence = "resolved" if chosen else "unmatched"
+
             contribution = Contribution(
                 group_id=group_id,
                 group_member_id=member.id if member else None,
@@ -94,18 +143,14 @@ class ContributionService:
                 mpesa_code=row["code"],
                 contributed_at=row["contributed_at"],
                 raw_text=row["raw_text"],
-                match_confidence="auto" if member else "unmatched",
+                match_confidence=confidence,
                 recorded_by=recorded_by,
             )
             db.session.add(contribution)
             created.append(contribution)
 
         db.session.commit()
-        return {
-            "imported": created,
-            "duplicates": duplicates,
-            "unparsed": unparsed,
-        }
+        return created, duplicates
 
     @staticmethod
     def resolve(group_id, contribution_id, data):
