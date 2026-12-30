@@ -1,10 +1,64 @@
 from datetime import datetime
 
 from server.extensions import db
-from server.models import Contribution, Group, GroupMember, Statement
+from server.models import (
+    Contribution,
+    Group,
+    GroupMember,
+    Loan,
+    LoanRepayment,
+    Payout,
+    Statement,
+)
 from server.schemas.statement import StatementCreateSchema
-from server.utils.errors import NotFoundError
+from server.utils.errors import APIError, NotFoundError
 from server.utils.schedule import periods_elapsed
+
+
+def _money_moved(group_id, start, end):
+    """Everything in and out of the kitty in the period, and the kitty at each end of it."""
+
+    def total(column, *where):
+        return db.session.query(db.func.coalesce(db.func.sum(column), 0)).filter(*where).scalar()
+
+    in_group = Contribution.group_id == group_id
+    start_dt = datetime.combine(start, datetime.min.time())
+    before = (
+        total(Contribution.amount_cents, in_group, Contribution.contributed_at < start_dt)
+        + total(
+            LoanRepayment.amount_cents,
+            LoanRepayment.loan.has(group_id=group_id),
+            LoanRepayment.paid_on < start,
+        )
+        - total(Loan.principal_cents, Loan.group_id == group_id, Loan.issued_on < start)
+        - total(Payout.amount_cents, Payout.group_id == group_id, Payout.paid_on < start)
+    )
+
+    def moves(model, day, *where):
+        return db.session.query(model).filter(day >= start, day <= end, *where).order_by(day).all()
+
+    def line(member, amount_cents, day):
+        return {
+            "full_name": member.full_name,
+            "amount_cents": amount_cents,
+            "date": day.isoformat(),
+        }
+
+    payouts = [
+        line(p.member, p.amount_cents, p.paid_on)
+        for p in moves(Payout, Payout.paid_on, Payout.group_id == group_id)
+    ]
+    loans = [
+        line(loan.member, loan.principal_cents, loan.issued_on)
+        for loan in moves(Loan, Loan.issued_on, Loan.group_id == group_id)
+    ]
+    repayments = [
+        line(r.loan.member, r.amount_cents, r.paid_on)
+        for r in moves(
+            LoanRepayment, LoanRepayment.paid_on, LoanRepayment.loan.has(group_id=group_id)
+        )
+    ]
+    return before, payouts, loans, repayments
 
 
 class StatementService:
@@ -18,6 +72,8 @@ class StatementService:
 
         period_start = validated["period_start"]
         period_end = validated["period_end"]
+        if period_end < period_start:
+            raise APIError("The period must end after it starts")
         period_start_dt = datetime.combine(period_start, datetime.min.time())
         period_end_dt = datetime.combine(period_end, datetime.max.time())
 
@@ -70,6 +126,11 @@ class StatementService:
                 )
 
         total_collected_cents = sum(c.amount_cents for c in contributions)
+        opening, payouts, loans, repayments = _money_moved(group_id, period_start, period_end)
+
+        def add_up(lines):
+            return sum(line["amount_cents"] for line in lines)
+
         summary = {
             "period_start": period_start.isoformat(),
             "period_end": period_end.isoformat(),
@@ -78,6 +139,15 @@ class StatementService:
             "unmatched_cents": unmatched_cents,
             "per_member": per_member,
             "arrears": arrears,
+            "payouts": payouts,
+            "loans": loans,
+            "repayments": repayments,
+            "opening_cents": opening,
+            "closing_cents": opening
+            + total_collected_cents
+            + add_up(repayments)
+            - add_up(payouts)
+            - add_up(loans),
         }
 
         statement = Statement(

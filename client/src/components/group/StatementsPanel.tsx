@@ -1,9 +1,11 @@
-import { ChevronRight, FileText } from "lucide-react";
+import { ChevronRight, FileText, Share2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useGenerateStatement, useStatements } from "../../hooks/useStatements";
 import { ApiError } from "../../lib/api";
+import { formatDay } from "../../lib/dates";
 import { formatCents } from "../../lib/money";
-import type { Statement } from "../../lib/types";
+import { kittyRows, statementText } from "../../lib/statementText";
+import type { Statement, StatementLine } from "../../lib/types";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { EmptyState, ErrorNote, SkeletonRows } from "../ui/Feedback";
@@ -11,10 +13,12 @@ import { Field, Input } from "../ui/Input";
 
 export function StatementsPanel({
   groupId,
+  groupName,
   currency,
   isTreasurer,
 }: {
   groupId: string;
+  groupName: string;
   currency: string;
   isTreasurer: boolean;
 }) {
@@ -38,7 +42,7 @@ export function StatementsPanel({
             title="No statements yet"
             hint={
               isTreasurer
-                ? "Generate one to freeze a period's contributions into a shareable record."
+                ? "Generate one to freeze a period's money in and out into a record you can share."
                 : "Statements appear here once the treasurer closes a period."
             }
           />
@@ -78,7 +82,13 @@ export function StatementsPanel({
       )}
 
       {selected && (
-        <StatementDetail statement={selected} currency={currency} onClose={() => setSelected(null)} />
+        <StatementDetail
+          key={selected.id}
+          statement={selected}
+          groupName={groupName}
+          currency={currency}
+          onClose={() => setSelected(null)}
+        />
       )}
     </div>
   );
@@ -132,16 +142,65 @@ function GenerateForm({ groupId }: { groupId: string }) {
   );
 }
 
+function Moves({
+  title,
+  lines,
+  currency,
+}: {
+  title: string;
+  lines: StatementLine[] | undefined;
+  currency: string;
+}) {
+  if (!lines?.length) return null;
+  return (
+    <section className="mt-5 text-sm">
+      <h4 className="text-ink-500">{title}</h4>
+      <ul className="mt-1.5">
+        {lines.map((line, i) => (
+          <li key={i} className="flex justify-between gap-3 border-t border-ink-200/60 py-2">
+            <span className="text-ink-900">
+              {line.full_name}
+              <span className="block text-xs text-ink-500">{formatDay(line.date)}</span>
+            </span>
+            <span className="tnum font-medium text-ink-700">
+              {formatCents(line.amount_cents, currency)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function StatementDetail({
   statement,
+  groupName,
   currency,
   onClose,
 }: {
   statement: Statement;
+  groupName: string;
   currency: string;
   onClose: () => void;
 }) {
   const { summary } = statement;
+  const kitty = kittyRows(summary);
+  const [note, setNote] = useState("");
+
+  async function share() {
+    const text = statementText(statement, groupName, currency);
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(text);
+        setNote("Copied. Paste it in the group chat.");
+      }
+    } catch (error) {
+      // Closing the share sheet is a choice, not a failure.
+      if (!(error instanceof Error && error.name === "AbortError")) setNote("Could not share it.");
+    }
+  }
+
   return (
     <Card>
       <div className="mb-3 flex items-center justify-between">
@@ -188,6 +247,36 @@ function StatementDetail({
           ))}
         </tbody>
       </table>
+      <Moves title="Payouts" lines={summary.payouts} currency={currency} />
+      <Moves title="Loans given" lines={summary.loans} currency={currency} />
+      <Moves title="Loan repayments" lines={summary.repayments} currency={currency} />
+      {kitty && (
+        <dl className="mt-5 rounded-lg bg-ink-50 px-3 py-2 text-sm">
+          {kitty.map((row, i) => (
+            <div
+              key={row.label}
+              className={
+                "flex justify-between gap-3 py-1 " +
+                (i === kitty.length - 1
+                  ? "mt-1 border-t border-ink-200 pt-2 font-semibold text-ink-900"
+                  : "text-ink-600")
+              }
+            >
+              <dt>{row.label}</dt>
+              <dd className="tnum">{formatCents(row.cents, currency)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button variant="secondary" onClick={share}>
+          <Share2 size={15} />
+          Share with the group
+        </Button>
+        <span role="status" className="text-sm text-ink-600">
+          {note}
+        </span>
+      </div>
       {summary.arrears.length > 0 && (
         <p className="mt-3 text-xs text-red-600">
           {summary.arrears.length} member(s) still in arrears for this period.

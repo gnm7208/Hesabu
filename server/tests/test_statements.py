@@ -76,3 +76,96 @@ def test_get_statement_not_found(client):
         f"/api/v1/groups/{group['id']}/statements/does-not-exist", headers=auth_headers(token)
     )
     assert resp.status_code == 404
+
+
+def test_statement_follows_the_kitty_from_start_to_end(client):
+    token, _ = register_user(client, "kitty@example.com")
+    group = create_group(client, token)
+    base = f"/api/v1/groups/{group['id']}"
+    headers = auth_headers(token)
+    grace = add_member(client, token, group["id"], full_name="Grace Wanjiru", phone="0722111222")
+
+    def post(path, **data):
+        resp = client.post(f"{base}/{path}", headers=headers, json=data)
+        assert resp.status_code == 201, resp.get_json()
+        return resp.get_json()
+
+    def pay_in(amount, when):
+        post(
+            "contributions",
+            group_member_id=grace["id"],
+            amount_cents=amount,
+            contributed_at=f"{when}T09:00:00",
+        )
+
+    pay_in(500000, "2026-07-31")
+    pay_in(200000, "2026-08-01")
+    pay_in(100000, "2026-08-31")
+    pay_in(900000, "2026-09-01")
+    loan = post(
+        "loans",
+        group_member_id=grace["id"],
+        principal_cents=300000,
+        monthly_rate_bps=1000,
+        term_months=2,
+        issued_on="2026-07-10",
+    )
+    post(f"loans/{loan['id']}/repayments", amount_cents=50000, paid_on="2026-08-10", method="cash")
+    turn = post(
+        "payouts/round", member_ids=[grace["id"]], amount_cents=80000, start_on="2026-08-20"
+    )[0]
+    paid = client.patch(
+        f"{base}/payouts/{turn['id']}",
+        headers=headers,
+        json={"paid_on": "2026-08-20", "method": "cash"},
+    )
+    assert paid.status_code == 200, paid.get_json()
+
+    summary = post("statements", period_start="2026-08-01", period_end="2026-08-31")["summary"]
+    assert summary["opening_cents"] == 200000
+    assert summary["closing_cents"] == 200000 + 300000 + 50000 - 80000
+    assert summary["loans"] == []
+    assert summary["payouts"] == [
+        {"full_name": "Grace Wanjiru", "amount_cents": 80000, "date": "2026-08-20"}
+    ]
+    assert summary["repayments"][0]["amount_cents"] == 50000
+
+    july = post("statements", period_start="2026-07-01", period_end="2026-07-31")["summary"]
+    assert july["opening_cents"] == 0
+    assert july["closing_cents"] == summary["opening_cents"]
+
+
+def test_statement_leaves_out_other_groups(client):
+    token, _ = register_user(client, "twogroups@example.com")
+    group = create_group(client, token)
+    other = create_group(client, token, name="Other")
+    member = add_member(client, token, other["id"], phone="0722111222")
+    client.post(
+        f"/api/v1/groups/{other['id']}/loans",
+        headers=auth_headers(token),
+        json={
+            "group_member_id": member["id"],
+            "principal_cents": 300000,
+            "monthly_rate_bps": 0,
+            "term_months": 1,
+            "issued_on": "2026-08-10",
+        },
+    )
+    summary = client.post(
+        f"/api/v1/groups/{group['id']}/statements",
+        headers=auth_headers(token),
+        json={"period_start": "2026-08-01", "period_end": "2026-08-31"},
+    ).get_json()["summary"]
+    assert summary["loans"] == []
+    assert summary["closing_cents"] == 0
+
+
+def test_statement_period_must_run_forwards(client):
+    token, _ = register_user(client, "backwards@example.com")
+    group = create_group(client, token)
+    resp = client.post(
+        f"/api/v1/groups/{group['id']}/statements",
+        headers=auth_headers(token),
+        json={"period_start": "2026-08-31", "period_end": "2026-08-01"},
+    )
+    assert resp.status_code == 400

@@ -109,6 +109,13 @@ export interface ArrearsRow {
   arrears_cents: number;
 }
 
+/** One movement of money in a period statement. */
+export interface StatementLine {
+  full_name: string;
+  amount_cents: number;
+  date: string;
+}
+
 export interface StatementSummary {
   period_start: string;
   period_end: string;
@@ -117,6 +124,12 @@ export interface StatementSummary {
   unmatched_cents: number;
   per_member: { group_member_id: string; full_name: string; phone: string | null; paid_cents: number }[];
   arrears: { group_member_id: string; full_name: string; arrears_cents: number }[];
+  /** Missing from statements made before payouts and loans were included. */
+  payouts?: StatementLine[];
+  loans?: StatementLine[];
+  repayments?: StatementLine[];
+  opening_cents?: number;
+  closing_cents?: number;
 }
 
 export interface Statement {

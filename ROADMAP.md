@@ -27,7 +27,7 @@
 - [x] Merry-go-round: one turn per member a period apart, swap turns, mark paid or undo
 - [x] Member loans: simple monthly interest, equal monthly parts, repayments, what is overdue
 - [ ] Loans on a reducing balance, for groups that charge interest that way
-- [ ] Loans and payouts inside the period statement
+- [x] Loans, payouts and the opening and closing kitty in the period statement, with sharing
 - [ ] WhatsApp Business API front-end so the treasurer never leaves WhatsApp
 - [x] M-PESA statement upload, PDF or CSV, read in the browser
 - [ ] Try the statement upload on several real Safaricom statements (only made-up ones so far)

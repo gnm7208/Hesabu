@@ -150,7 +150,12 @@ export function GroupDetail() {
           {tab === "payouts" && <PayoutsPanel group={group} isTreasurer={isTreasurer} />}
           {tab === "loans" && <LoansPanel group={group} isTreasurer={isTreasurer} />}
           {tab === "statements" && (
-            <StatementsPanel groupId={groupId} currency={group.currency} isTreasurer={isTreasurer} />
+            <StatementsPanel
+              groupId={groupId}
+              groupName={group.name}
+              currency={group.currency}
+              isTreasurer={isTreasurer}
+            />
           )}
         </div>
       </div>
