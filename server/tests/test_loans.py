@@ -106,8 +106,9 @@ def test_bad_loans_say_what_is_wrong(client, book):
     resp = _create(client, book, principal_cents=0)
     assert resp.status_code == 400
     assert "principal_cents" in resp.get_json()["error"]
-    tomorrow = (date.today() + timedelta(days=1)).isoformat()
-    assert _create(client, book, issued_on=tomorrow).status_code == 400
+    # Two days, because Kenya's tomorrow can already have begun on a UTC machine's today.
+    later = (date.today() + timedelta(days=2)).isoformat()
+    assert _create(client, book, issued_on=later).status_code == 400
     assert _create(client, book, group_member_id="nobody").status_code == 404
 
 
