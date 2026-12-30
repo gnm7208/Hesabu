@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useGenerateStatement, useStatements } from "../../hooks/useStatements";
 import { ApiError } from "../../lib/api";
 import { formatDay } from "../../lib/dates";
-import { formatCents } from "../../lib/money";
+import { formatCents, formatCentsShort } from "../../lib/money";
 import { kittyRows, statementText } from "../../lib/statementText";
 import type { Statement, StatementLine } from "../../lib/types";
 import { Button } from "../ui/Button";
@@ -62,8 +62,8 @@ export function StatementsPanel({
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-ink-100 text-ink-500">
                   <FileText size={15} />
                 </span>
-                <span className="tnum truncate text-sm font-medium text-ink-900">
-                  {s.period_start} → {s.period_end}
+                <span className="tnum text-sm font-medium text-ink-900">
+                  {formatDay(s.period_start)} to {formatDay(s.period_end)}
                 </span>
               </div>
               <span className="flex shrink-0 items-center gap-1.5">
@@ -205,29 +205,29 @@ function StatementDetail({
     <Card>
       <div className="mb-3 flex items-center justify-between">
         <h3 className="font-medium text-ink-900">
-          Statement: {statement.period_start} → {statement.period_end}
+          {formatDay(statement.period_start)} to {formatDay(statement.period_end)}
         </h3>
         <button onClick={onClose} className="text-sm text-ink-400 hover:text-ink-700">
           Close
         </button>
       </div>
       <dl className="mb-5 grid grid-cols-3 gap-2.5 text-sm">
-        <div className="rounded-lg bg-ink-50 px-3 py-2.5">
+        <div className="rounded-lg bg-ink-50 px-2 py-2.5 sm:px-3">
           <dt className="text-xs text-ink-500">Collected</dt>
           <dd className="tnum mt-0.5 font-semibold text-ink-900">
-            {formatCents(summary.total_collected_cents, currency)}
+            {formatCentsShort(summary.total_collected_cents, currency)}
           </dd>
         </div>
-        <div className="rounded-lg bg-ink-50 px-3 py-2.5">
+        <div className="rounded-lg bg-ink-50 px-2 py-2.5 sm:px-3">
           <dt className="text-xs text-ink-500">Expected</dt>
           <dd className="tnum mt-0.5 font-semibold text-ink-900">
-            {formatCents(summary.total_expected_cents, currency)}
+            {formatCentsShort(summary.total_expected_cents, currency)}
           </dd>
         </div>
-        <div className="rounded-lg bg-amber-50 px-3 py-2.5">
+        <div className="rounded-lg bg-amber-50 px-2 py-2.5 sm:px-3">
           <dt className="text-xs text-amber-700/80">Unmatched</dt>
           <dd className="tnum mt-0.5 font-semibold text-amber-700">
-            {formatCents(summary.unmatched_cents, currency)}
+            {formatCentsShort(summary.unmatched_cents, currency)}
           </dd>
         </div>
       </dl>
