@@ -24,7 +24,7 @@ def test_register_short_password_rejected(client):
         "/api/v1/auth/register",
         json={"email": "short@example.com", "password": "abc", "full_name": "Short Pw"},
     )
-    assert resp.status_code == 500
+    assert resp.status_code == 400
     assert "error" in resp.get_json()
 
 

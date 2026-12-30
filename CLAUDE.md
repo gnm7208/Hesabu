@@ -93,6 +93,9 @@ All routes prefixed `/api/v1/`.
 - Rate limits: register 3/min, login 5/min, contribution import 10/min (bulk text paste).
 - CORS origins from env.
 - JWT in httpOnly cookies (+ Bearer header for API clients).
+- Loan balances and overdue amounts are computed by `loan_service.position`, never stored. The
+  preview in `client/src/lib/kitty.ts` repeats its interest sum: change both together.
+- "Today" for a money date is `schedule.today_in_kenya()`; the server clock is UTC.
 - Every mutating group/member/contribution/statement route checks group-scoped RBAC —
   never trust `group_id` in the URL alone.
 - Financial data: no client ever sends a contribution's final matched state — matching

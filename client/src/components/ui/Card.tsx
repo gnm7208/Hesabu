@@ -9,7 +9,9 @@ export function Card({ className = "", interactive = false, ...props }: CardProp
   return (
     <div
       className={
-        "rounded-xl border border-ink-200/70 bg-surface p-4 shadow-card " +
+        "rounded-xl border border-ink-200/70 bg-surface shadow-card " +
+        // p-4 comes after p-0 in the stylesheet and would beat it, whatever the order here.
+        (/(^|\s)p-\d/.test(className) ? "" : "p-4 ") +
         // Tailwind v4 already scopes hover: to (hover: hover), so touch devices
         // won't get stuck in the lifted state after a tap.
         (interactive

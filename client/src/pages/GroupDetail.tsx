@@ -1,11 +1,13 @@
-import { AlertCircle, ArrowLeft, FileText, Palette, Receipt, Users } from "lucide-react";
+import { AlertCircle, ArrowLeft, FileText, HandCoins, Palette, Receipt, RefreshCw, Users } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrearsPanel } from "../components/group/ArrearsPanel";
 import { ContributionsPanel } from "../components/group/ContributionsPanel";
 import { GroupSummary } from "../components/group/GroupSummary";
 import { ThemePicker } from "../components/group/ThemePicker";
+import { LoansPanel } from "../components/group/LoansPanel";
 import { MembersPanel } from "../components/group/MembersPanel";
+import { PayoutsPanel } from "../components/group/PayoutsPanel";
 import { StatementsPanel } from "../components/group/StatementsPanel";
 import { ThemeBackdrop } from "../components/ThemeBackdrop";
 import { Button } from "../components/ui/Button";
@@ -15,11 +17,14 @@ import { useAppearance } from "../hooks/useAppearance";
 import { useAuth } from "../hooks/useAuth";
 import { useArrears, useContributions } from "../hooks/useContributions";
 import { useGroup } from "../hooks/useGroups";
+import { useLoans } from "../hooks/useLoans";
 import { useMembers } from "../hooks/useMembers";
+import { usePayouts } from "../hooks/usePayouts";
+import { today } from "../lib/dates";
 import { formatCents } from "../lib/money";
 import { getTheme, themeVars } from "../lib/themes";
 
-type Tab = "members" | "contributions" | "arrears" | "statements";
+type Tab = "members" | "contributions" | "arrears" | "payouts" | "loans" | "statements";
 
 export function GroupDetail() {
   const { groupId } = useParams<{ groupId: string }>();
@@ -28,6 +33,8 @@ export function GroupDetail() {
   const { data: members } = useMembers(groupId ?? "");
   const { data: contributions } = useContributions(groupId ?? "");
   const { data: arrears } = useArrears(groupId ?? "");
+  const { data: payouts } = usePayouts(groupId ?? "");
+  const { data: loans } = useLoans(groupId ?? "");
   const [tab, setTab] = useState<Tab>("contributions");
   const [pickingTheme, setPickingTheme] = useState(false);
   const { resolved } = useAppearance();
@@ -55,6 +62,9 @@ export function GroupDetail() {
   ).length;
   const behind = (arrears ?? []).filter((r) => r.arrears_cents > 0).length;
 
+  const payoutsDue = (payouts ?? []).filter((p) => !p.paid_on && p.due_on <= today()).length;
+  const loansOverdue = (loans ?? []).filter((l) => l.overdue_cents > 0).length;
+
   // Counts live on the nav so the work waiting in each view is visible without
   // opening it — the unmatched queue especially, which is the treasurer's job.
   const navItems: NavItem<Tab>[] = [
@@ -66,6 +76,8 @@ export function GroupDetail() {
       attention: unmatched > 0,
     },
     { id: "arrears", label: "Arrears", icon: AlertCircle, count: behind, attention: behind > 0 },
+    { id: "payouts", label: "Payouts", icon: RefreshCw, count: payoutsDue, attention: payoutsDue > 0 },
+    { id: "loans", label: "Loans", icon: HandCoins, count: loansOverdue, attention: loansOverdue > 0 },
     { id: "statements", label: "Statements", icon: FileText },
     { id: "members", label: "Members", icon: Users, count: members?.length },
   ];
@@ -100,7 +112,9 @@ export function GroupDetail() {
           <Button
             variant={pickingTheme ? "primary" : "secondary"}
             onClick={() => setPickingTheme((v) => !v)}
-            className="shrink-0"
+            aria-label="Theme"
+            aria-expanded={pickingTheme}
+            className="min-h-9 shrink-0"
           >
             <Palette size={15} />
             <span className="hidden sm:inline">Theme</span>
@@ -133,6 +147,8 @@ export function GroupDetail() {
             <ContributionsPanel groupId={groupId} group={group} isTreasurer={isTreasurer} />
           )}
           {tab === "arrears" && <ArrearsPanel groupId={groupId} currency={group.currency} />}
+          {tab === "payouts" && <PayoutsPanel group={group} isTreasurer={isTreasurer} />}
+          {tab === "loans" && <LoansPanel group={group} isTreasurer={isTreasurer} />}
           {tab === "statements" && (
             <StatementsPanel groupId={groupId} currency={group.currency} isTreasurer={isTreasurer} />
           )}

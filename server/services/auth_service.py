@@ -62,7 +62,15 @@ class AuthService:
             # and the client signs the user out on any 401.
             raise APIError("Incorrect password", status_code=403)
 
-        from server.models import Contribution, Group, GroupMember, Statement
+        from server.models import (
+            Contribution,
+            Group,
+            GroupMember,
+            Loan,
+            LoanRepayment,
+            Payout,
+            Statement,
+        )
 
         own_group_ids = [g.id for g in db.session.query(Group).filter_by(created_by=user.id)]
 
@@ -78,6 +86,13 @@ class AuthService:
             )
             .update({Contribution.recorded_by: None}, synchronize_session=False)
         )
+        # Rows in their own groups are deleted below, so clearing those too does no harm.
+        for model in (Payout, Loan, LoanRepayment):
+            (
+                db.session.query(model)
+                .filter(model.recorded_by == user.id)
+                .update({model.recorded_by: None}, synchronize_session=False)
+            )
         for statement in (
             db.session.query(Statement)
             .filter(Statement.generated_by == user.id, Statement.group_id.notin_(own_group_ids))

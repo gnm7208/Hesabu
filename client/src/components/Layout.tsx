@@ -33,18 +33,20 @@ export function Layout({ children }: { children: ReactNode }) {
               <div className="flex items-center gap-1">
               <Link
                 to="/account"
+                aria-label={`${user.full_name}, account`}
                 className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-ink-600 transition-[background-color,color] duration-150 hover:bg-ink-100 hover:text-ink-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chama-500/40"
               >
                 <UserRound size={15} />
                 <span className="hidden sm:inline">{user.full_name}</span>
-                <span className="sm:hidden">Account</span>
+                <span className="hidden min-[24rem]:inline sm:hidden">Account</span>
               </Link>
               <button
                 onClick={handleLogout}
+                aria-label="Log out"
                 className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-ink-500 transition-[transform,background-color,color] duration-150 ease-out-strong hover:bg-ink-100 hover:text-ink-800 active:scale-[0.97] active:duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chama-500/40"
               >
                 <LogOut size={15} />
-                Log out
+                <span className="hidden sm:inline">Log out</span>
               </button>
               </div>
             )}

@@ -9,7 +9,7 @@ import {
 import { useMembers } from "../../hooks/useMembers";
 import { ApiError } from "../../lib/api";
 import { formatCents, parseToCents } from "../../lib/money";
-import type { ContributionMethod, Group, ImportResult } from "../../lib/types";
+import { METHOD_NAME, type ContributionMethod, type Group, type ImportResult } from "../../lib/types";
 import { ConfidenceBadge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -107,7 +107,7 @@ export function ContributionsPanel({
                       year: "numeric",
                     })}
                     {" · "}
-                    {c.method}
+                    {METHOD_NAME[c.method]}
                     {c.mpesa_code ? ` · ${c.mpesa_code}` : ""}
                   </p>
                 </div>

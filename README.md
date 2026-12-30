@@ -59,6 +59,8 @@ reconciliation is the part nobody has solved.
 - Unrecognized or unmatched lines are flagged for manual review instead of silently dropped.
 - The **ledger** shows who paid, how much, when, and via what M-PESA code — plus who's in
   **arrears** against the group's contribution schedule.
+- Run the **merry-go-round**: set the order, see who is next, record each payout
+- Track **loans** to members: interest, repayments, what is left and what is overdue
 - Generate an immutable **statement** snapshot (period totals, per-member breakdown, arrears)
   that the treasurer can share with the group.
 - **Installable app** — Hesabu is a PWA (manifest + offline app shell) and is packaged for
@@ -124,6 +126,8 @@ All routes are prefixed `/api/v1`.
 | Groups | `POST /groups`, `GET /groups`, `GET /groups/<id>`, `PATCH /groups/<id>` |
 | Members | `POST /groups/<id>/members`, `GET /groups/<id>/members`, `PATCH .../<member_id>`, `DELETE .../<member_id>` |
 | Contributions | `POST /groups/<id>/contributions`, `GET /groups/<id>/contributions`, `POST /groups/<id>/contributions/import`, `PATCH .../<contribution_id>/resolve`, `GET /groups/<id>/arrears` |
+| Payouts | `GET /groups/<id>/payouts`, `POST .../payouts/round`, `PUT .../payouts/order`, `PATCH .../payouts/<payout_id>`, `DELETE .../payouts/waiting` |
+| Loans | `GET/POST /groups/<id>/loans`, `DELETE .../loans/<loan_id>`, `POST .../loans/<loan_id>/repayments`, `DELETE .../repayments/<repayment_id>` |
 | Statements | `POST /groups/<id>/statements`, `GET /groups/<id>/statements`, `GET .../<statement_id>` |
 
 Money is always stored and moved as **integer minor units (cents)** — never floats.

@@ -25,3 +25,5 @@ class Group(db.Model):
         "Contribution", back_populates="group", cascade="all, delete-orphan"
     )
     statements = db.relationship("Statement", back_populates="group", cascade="all, delete-orphan")
+    payouts = db.relationship("Payout", back_populates="group", cascade="all, delete-orphan")
+    loans = db.relationship("Loan", back_populates="group", cascade="all, delete-orphan")

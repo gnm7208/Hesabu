@@ -54,6 +54,52 @@ export interface ImportResult {
   unparsed: string[];
 }
 
+export const METHOD_NAME: Record<ContributionMethod, string> = {
+  mpesa: "M-PESA",
+  cash: "Cash",
+  bank: "Bank",
+  other: "Other",
+};
+
+export interface Payout {
+  id: string;
+  group_id: string;
+  group_member_id: string;
+  amount_cents: number;
+  due_on: string;
+  /** Null until the money has been handed over. */
+  paid_on: string | null;
+  method: ContributionMethod | null;
+  mpesa_code: string | null;
+}
+
+export interface Repayment {
+  id: string;
+  amount_cents: number;
+  paid_on: string;
+  method: ContributionMethod;
+  mpesa_code: string | null;
+}
+
+export interface Loan {
+  id: string;
+  group_id: string;
+  group_member_id: string;
+  principal_cents: number;
+  /** Hundredths of a percent a month on the original amount: 1000 is 10%. */
+  monthly_rate_bps: number;
+  term_months: number;
+  issued_on: string;
+  note: string | null;
+  repayments: Repayment[];
+  interest_cents: number;
+  total_cents: number;
+  paid_cents: number;
+  balance_cents: number;
+  overdue_cents: number;
+  next_due_on: string | null;
+}
+
 export interface ArrearsRow {
   group_member_id: string;
   full_name: string;

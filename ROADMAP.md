@@ -24,8 +24,10 @@
 - [ ] Deploy: render.yaml (backend) — decide hosting once there's a first real group
 
 ## Sprint 3 — Beyond MVP (from the original concept)
-- [ ] Merry-go-round / rotation scheduling and payout tracking
-- [ ] Loan tracking (member loans, interest, repayment schedules)
+- [x] Merry-go-round: one turn per member a period apart, swap turns, mark paid or undo
+- [x] Member loans: simple monthly interest, equal monthly parts, repayments, what is overdue
+- [ ] Loans on a reducing balance, for groups that charge interest that way
+- [ ] Loans and payouts inside the period statement
 - [ ] WhatsApp Business API front-end so the treasurer never leaves WhatsApp
 - [ ] Direct M-PESA statement PDF/CSV upload (beyond pasted SMS text)
 - [ ] Freemium billing per group
@@ -42,7 +44,7 @@
   register → create group → add member → paste M-PESA text → confirm auto-match →
   arrears flips to "Paid up" → generate statement → view summary. Zero console errors,
   zero failed requests, screenshots checked by hand for correct rendering.
-- [ ] Frontend tests (Vitest + Testing Library) — none yet, backend-only test coverage so far
+- [ ] Frontend tests: Vitest runs in CI and covers `lib/`; no component tests yet
 - [ ] Loading/empty states are minimal; no toast notifications on mutation success
 - [ ] If Kombai gets used for this project later, treat `client/` as the API-integration
   layer to wire a Kombai-designed UI into, not something to throw away
