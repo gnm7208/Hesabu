@@ -11,6 +11,7 @@ from server.utils.errors import register_error_handlers
 def create_app():
     app = Flask(__name__)
     env = os.getenv("ENV", "development")
+    config_by_name[env].validate()
     app.config.from_object(config_by_name[env])
 
     if env == "production":

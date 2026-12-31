@@ -1,5 +1,6 @@
 import bcrypt
 from flask_jwt_extended import create_access_token
+from sqlalchemy import func
 
 from server.extensions import db
 from server.models import User
@@ -7,12 +8,22 @@ from server.schemas.auth import LoginSchema, RegisterSchema
 from server.utils.errors import APIError
 
 
+def find_by_email(email):
+    """Phones like to write the first letter of an email as a capital, so case is ignored."""
+    return (
+        db.session.query(User)
+        .filter(func.lower(User.email) == email.strip().lower())
+        .order_by(User.created_at)
+        .first()
+    )
+
+
 class AuthService:
     @staticmethod
     def register(data):
         schema = RegisterSchema()
         validated = schema.load(data)
-        existing = db.session.query(User).filter_by(email=validated["email"]).first()
+        existing = find_by_email(validated["email"])
         if existing:
             raise APIError("User already exists", status_code=409)
 
@@ -20,7 +31,7 @@ class AuthService:
             validated["password"].encode("utf-8"), bcrypt.gensalt()
         ).decode("utf-8")
         user = User(
-            email=validated["email"],
+            email=validated["email"].strip().lower(),
             full_name=validated["full_name"],
             phone=validated.get("phone"),
             password_hash=password_hash,
@@ -35,7 +46,7 @@ class AuthService:
     def login(data):
         schema = LoginSchema()
         validated = schema.load(data)
-        user = db.session.query(User).filter_by(email=validated["email"]).first()
+        user = find_by_email(validated["email"])
         if not user or not bcrypt.checkpw(
             validated["password"].encode("utf-8"), user.password_hash.encode("utf-8")
         ):

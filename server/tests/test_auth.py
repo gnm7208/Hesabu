@@ -1,3 +1,5 @@
+import pytest
+
 from server.tests.helpers import auth_headers, register_user
 
 
@@ -185,3 +187,37 @@ def test_delete_account_erases_own_groups_but_keeps_other_treasurers_books(clien
     members = client.get(f"/api/v1/groups/{other_group}/members", headers=auth_headers(other_token))
     assert members.status_code == 200
     assert any(m["full_name"] == "Leaving Member" for m in members.get_json())
+
+
+def test_email_case_does_not_matter(client):
+    payload = {"email": "Mary@Example.com", "password": "password123", "full_name": "Mary W"}
+    assert client.post("/api/v1/auth/register", json=payload).status_code == 201
+    again = client.post("/api/v1/auth/register", json={**payload, "email": "mary@example.com"})
+    assert again.status_code == 409
+    resp = client.post(
+        "/api/v1/auth/login", json={"email": "MARY@example.com", "password": "password123"}
+    )
+    assert resp.status_code == 200
+
+
+def test_goes_live_only_with_its_own_secret(monkeypatch):
+    from server.config import Config
+
+    monkeypatch.setattr(Config, "ENV", "production")
+    for secret in ("dev-secret", "change-me-in-production-use-a-random-64-char-string"):
+        monkeypatch.setattr(Config, "JWT_SECRET_KEY", secret)
+        with pytest.raises(RuntimeError):
+            Config.validate()
+    monkeypatch.setattr(Config, "JWT_SECRET_KEY", "f3b1" * 16)
+    Config.validate()
+
+
+def test_limits_count_each_visitor(app, monkeypatch):
+    from server.extensions import visitor_address
+
+    sent = {"CF-Connecting-IP": "41.90.1.2"}
+    with app.test_request_context(headers=sent, environ_base={"REMOTE_ADDR": "10.0.0.1"}):
+        monkeypatch.delenv("RENDER", raising=False)
+        assert visitor_address() == "10.0.0.1"
+        monkeypatch.setenv("RENDER", "true")
+        assert visitor_address() == "41.90.1.2"

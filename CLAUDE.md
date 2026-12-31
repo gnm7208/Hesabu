@@ -98,6 +98,10 @@ All routes prefixed `/api/v1/`.
 
 ## Security
 
+- Limits are counted by `visitor_address()`. On Render the connection is always Render's proxy, so counting by it put
+  everybody under one shared limit.
+- Look people up with `find_by_email()`, which ignores case.
+- A live server refuses to start with a missing or example `JWT_SECRET_KEY`.
 - Rate limits: register 3/min, login 5/min, contribution import 10/min (bulk text paste).
 - CORS origins from env.
 - JWT in httpOnly cookies (+ Bearer header for API clients).

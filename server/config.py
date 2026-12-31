@@ -41,6 +41,16 @@ class Config:
 
     SENTRY_DSN = os.getenv("SENTRY_DSN", "")
 
+    @classmethod
+    def validate(cls):
+        """Refuse to go live with a secret that is printed in this public repository."""
+        secret = cls.JWT_SECRET_KEY
+        if cls.ENV == "production" and (secret == "dev-secret" or "change-me" in secret):
+            raise RuntimeError(
+                "JWT_SECRET_KEY is missing or still the example value. With it anybody could "
+                "sign in as anybody. Set a random one."
+            )
+
 
 class TestingConfig(Config):
     SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "sqlite:///:memory:")

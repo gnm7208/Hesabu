@@ -98,3 +98,8 @@ user created cascade away, memberships in other treasurers' chamas are unlinked 
 statements re-attributed to the group creator) with a new `/account` page linked from the header.
 PWA/store changes deployed and verified live; GitHub Release v1.0.0-android published; a
 10-minute GitHub Actions ping keeps the Render API awake.
+
+**2026-12-31, security check:** all visitors shared one rate limit on Render (50 requests an hour for each address of the
+API, for everybody together), so a busy hour locked people out. Each visitor is now counted, with a higher limit.
+An email with a capital letter could make a second account and then fail to sign in: case is now ignored. The server
+refuses to go live with an example secret. 85 tests.
