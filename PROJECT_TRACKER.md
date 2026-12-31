@@ -103,3 +103,6 @@ PWA/store changes deployed and verified live; GitHub Release v1.0.0-android publ
 API, for everybody together), so a busy hour locked people out. Each visitor is now counted, with a higher limit.
 An email with a capital letter could make a second account and then fail to sign in: case is now ignored. The server
 refuses to go live with an example secret. 85 tests.
+
+**2027-01-01, second look:** "Paper ledger", designed in Google Stitch, can be switched on from the header or the account
+page. Classic stays the default. See "A second look" in the README.

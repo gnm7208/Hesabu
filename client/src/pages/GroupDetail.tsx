@@ -9,6 +9,8 @@ import { LoansPanel } from "../components/group/LoansPanel";
 import { MembersPanel } from "../components/group/MembersPanel";
 import { PayoutsPanel } from "../components/group/PayoutsPanel";
 import { StatementsPanel } from "../components/group/StatementsPanel";
+import { LedgerHeadline } from "../components/ledger/LedgerHeadline";
+import { LedgerMembers } from "../components/ledger/LedgerMembers";
 import { ThemeBackdrop } from "../components/ThemeBackdrop";
 import { Button } from "../components/ui/Button";
 import { Skeleton } from "../components/ui/Feedback";
@@ -26,6 +28,14 @@ import { getTheme, themeVars } from "../lib/themes";
 
 type Tab = "members" | "contributions" | "arrears" | "payouts" | "loans" | "statements";
 
+const LEDGER_TABS: { id: Tab; label: string }[] = [
+  { id: "members", label: "Members" },
+  { id: "contributions", label: "Payments" },
+  { id: "payouts", label: "Payouts" },
+  { id: "loans", label: "Loans" },
+  { id: "statements", label: "Statements" },
+];
+
 export function GroupDetail() {
   const { groupId } = useParams<{ groupId: string }>();
   const { user } = useAuth();
@@ -35,9 +45,16 @@ export function GroupDetail() {
   const { data: arrears } = useArrears(groupId ?? "");
   const { data: payouts } = usePayouts(groupId ?? "");
   const { data: loans } = useLoans(groupId ?? "");
-  const [tab, setTab] = useState<Tab>("contributions");
+  const [chosenTab, setTab] = useState<Tab | null>(null);
+  const [openMember, setOpenMember] = useState<string | null>(null);
   const [pickingTheme, setPickingTheme] = useState(false);
-  const { resolved } = useAppearance();
+  const { resolved, look } = useAppearance();
+  const ledger = look === "ledger";
+
+  function openTab(next: Tab) {
+    setTab(next);
+    setOpenMember(null);
+  }
 
   if (!groupId) return null;
   if (isLoading || !group) {
@@ -67,7 +84,7 @@ export function GroupDetail() {
 
   // Counts live on the nav so the work waiting in each view is visible without
   // opening it — the unmatched queue especially, which is the treasurer's job.
-  const navItems: NavItem<Tab>[] = [
+  const classicItems: NavItem<Tab>[] = [
     {
       id: "contributions",
       label: "Ledger",
@@ -82,13 +99,18 @@ export function GroupDetail() {
     { id: "members", label: "Members", icon: Users, count: members?.length },
   ];
 
+  // In the ledger look, members and what they owe are one page, and it comes first.
+  const navItems = ledger ? LEDGER_TABS.map((t) => ({ ...classicItems.find((i) => i.id === t.id)!, ...t })) : classicItems;
+  const wanted = chosenTab ?? navItems[0].id;
+  const tab = ledger && wanted === "arrears" ? "members" : wanted;
+
   const theme = getTheme(group.theme);
 
   return (
     // Scoping the accent vars here re-tints every chama-* utility in the subtree,
     // so the whole page takes the group's colour without any themed classnames.
-    <div style={themeVars(theme, resolved === "dark")}>
-      <ThemeBackdrop motif={theme.motif} />
+    <div style={themeVars(theme, resolved === "dark", look)}>
+      {!ledger && <ThemeBackdrop motif={theme.motif} />}
 
       <Link
         to="/dashboard"
@@ -108,7 +130,7 @@ export function GroupDetail() {
             / {group.contribution_frequency} · {group.currency}
           </p>
         </div>
-        {isTreasurer && (
+        {isTreasurer && !ledger && (
           <Button
             variant={pickingTheme ? "primary" : "secondary"}
             onClick={() => setPickingTheme((v) => !v)}
@@ -122,7 +144,7 @@ export function GroupDetail() {
         )}
       </div>
 
-      {pickingTheme && (
+      {pickingTheme && !ledger && (
         <ThemePicker
           groupId={groupId}
           current={group.theme}
@@ -130,19 +152,30 @@ export function GroupDetail() {
         />
       )}
 
-      <GroupSummary groupId={groupId} currency={group.currency} />
+      {ledger ? (
+        tab === "members" && !openMember && (
+          <LedgerHeadline groupId={groupId} currency={group.currency} onUnmatched={() => setTab("contributions")} />
+        )
+      ) : (
+        <GroupSummary groupId={groupId} currency={group.currency} />
+      )}
 
       <div className="flex flex-col gap-5 lg:flex-row lg:gap-7">
         <nav className="lg:w-52 lg:shrink-0">
           <div className="lg:sticky lg:top-20">
-            <SideNav items={navItems} value={tab} onChange={setTab} />
+            <SideNav items={navItems} value={tab} onChange={openTab} />
           </div>
         </nav>
 
         {/* min-w-0 so a wide ledger row scrolls inside the column instead of
             stretching the flex parent and pushing the rail off-screen. */}
         <div key={tab} className="animate-rise min-w-0 flex-1">
-          {tab === "members" && <MembersPanel groupId={groupId} isTreasurer={isTreasurer} />}
+          {tab === "members" &&
+            (ledger ? (
+              <LedgerMembers group={group} isTreasurer={isTreasurer} open={openMember} onOpen={setOpenMember} />
+            ) : (
+              <MembersPanel groupId={groupId} isTreasurer={isTreasurer} />
+            ))}
           {tab === "contributions" && (
             <ContributionsPanel groupId={groupId} group={group} isTreasurer={isTreasurer} />
           )}

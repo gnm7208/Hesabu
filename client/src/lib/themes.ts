@@ -15,6 +15,8 @@
  * The slug list is mirrored in server/schemas/group.py, which validates it.
  */
 
+import type { Look } from "../context/appearance";
+
 export type ThemeId = "harambee" | "mboga" | "boda" | "shule" | "kilimo" | "biashara";
 
 /** Motif drawn by ThemeBackdrop. */
@@ -154,7 +156,9 @@ const DARK_STEP_MAP: Record<number, number> = {
  * `style`. Returned as a plain record so React can apply it without a cast at
  * every call site.
  */
-export function themeVars(theme: Theme, dark = false): Record<string, string> {
+export function themeVars(theme: Theme, dark = false, look: Look = "classic"): Record<string, string> {
+  // The ledger look is one ink green for every chama; the stylesheet holds it.
+  if (look === "ledger") return {};
   const accent = theme.accent as Record<number, string>;
   return Object.fromEntries(
     Object.keys(accent).map((key) => {

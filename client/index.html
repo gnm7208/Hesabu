@@ -27,6 +27,8 @@
           var mode = dark ? "dark" : "light";
           document.documentElement.dataset.appearance = mode;
           document.documentElement.style.colorScheme = mode;
+          document.documentElement.dataset.look =
+            localStorage.getItem("hesabu.look") === "ledger" ? "ledger" : "classic";
         } catch (e) {
           /* blocked storage — React will settle it on mount */
         }

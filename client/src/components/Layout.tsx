@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { AppearanceToggle } from "./ui/AppearanceToggle";
+import { LookToggle } from "./ui/LookToggle";
 
 export function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
@@ -27,7 +28,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <Wallet size={19} strokeWidth={2.1} />
             Hesabu
           </Link>
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex items-center gap-1 text-sm sm:gap-2">
+            <LookToggle />
             <AppearanceToggle />
             {user && (
               <div className="flex items-center gap-1">

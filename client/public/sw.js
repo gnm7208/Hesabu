@@ -7,7 +7,7 @@
  * another origin anyway.
  */
 
-const CACHE_NAME = 'hesabu-shell-v1'
+const CACHE_NAME = 'hesabu-shell-v2'
 const APP_SHELL = ["/","/index.html","/favicon.svg","/icons.svg","/manifest.webmanifest","/icon-192.png","/icon-512.png"]
 
 self.addEventListener('install', (event) => {

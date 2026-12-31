@@ -76,10 +76,10 @@ export function Meter({
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-xs font-medium text-ink-500">{label}</span>
-        <span className={`text-xs font-semibold ${text}`}>{pct}%</span>
+        <span className={`meter-share text-xs font-semibold ${text}`}>{pct}%</span>
       </div>
       <div
-        className={`mt-1.5 h-2 w-full overflow-hidden rounded-full ${track}`}
+        className={`meter mt-1.5 h-2 w-full overflow-hidden rounded-full ${track}`}
         role="progressbar"
         aria-valuenow={pct}
         aria-valuemin={0}

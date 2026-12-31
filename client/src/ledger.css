@@ -1,0 +1,280 @@
+/*
+ * The "Paper ledger" look, designed in Google Stitch and switched on from the header or the account page.
+ *
+ * It is the second look: nothing here applies unless <html data-look="ledger">. Most of it swaps the
+ * tokens the utilities already read. The rest flattens cards into ruled lines, and is left outside any
+ * layer so it wins over the utilities without !important.
+ */
+@import "@fontsource-variable/crimson-pro/wght.css";
+@import "@fontsource/lato/latin-400.css";
+@import "@fontsource/lato/latin-700.css";
+
+[data-look="ledger"] {
+  --ledger-serif: "Crimson Pro Variable", Georgia, "Times New Roman", serif;
+
+  --color-ink-50: #f8faf4;
+  --color-ink-100: #f0f3ec;
+  --color-ink-200: #dfe5dc;
+  --color-ink-300: #c0c9be;
+  --color-ink-400: #5f6a61;
+  --color-ink-500: #566158;
+  --color-ink-600: #465048;
+  --color-ink-700: #313a33;
+  --color-ink-800: #222924;
+  --color-ink-900: #161c18;
+  --color-surface: #f8faf4;
+
+  --color-chama-50: #e9f1e8;
+  --color-chama-100: #d8e7d8;
+  --color-chama-200: #bcd6bf;
+  --color-chama-500: #2f7350;
+  --color-chama-600: #004120;
+  --color-chama-700: #004120;
+  --color-chama-800: #00331a;
+
+  --color-red-50: #fbeae7;
+  --color-red-100: #f6d5d0;
+  --color-red-500: #ba1a1a;
+  --color-red-600: #ba1a1a;
+  --color-red-700: #ba1a1a;
+
+  --shadow-card: none;
+  --shadow-card-lift: none;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+
+  /* Read standing up, in the sun: nothing small. */
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+}
+
+[data-look="ledger"][data-appearance="dark"] {
+  --color-ink-50: #121815;
+  --color-ink-100: #1b231e;
+  --color-ink-200: #2b352f;
+  --color-ink-300: #45524a;
+  --color-ink-400: #a3b0a7;
+  --color-ink-500: #adbab1;
+  --color-ink-600: #bfcac2;
+  --color-ink-700: #d2dbd4;
+  --color-ink-800: #e2e9e4;
+  --color-ink-900: #f2f6f1;
+  --color-surface: #121815;
+
+  --color-chama-50: #1a2c21;
+  --color-chama-100: #21392b;
+  --color-chama-200: #2f5140;
+  --color-chama-500: #6fc391;
+  --color-chama-600: #8fd6a9;
+  --color-chama-700: #8fd6a9;
+  --color-chama-800: #b1e6c4;
+
+  --color-red-50: #33191a;
+  --color-red-100: #4a2222;
+  --color-red-500: #ffb0a6;
+  --color-red-600: #ffb0a6;
+  --color-red-700: #ffb0a6;
+}
+
+[data-look="ledger"] body {
+  font-family: Lato, system-ui, sans-serif;
+}
+
+[data-look="ledger"] :is(.text-display, .text-title, .tnum, .ledger-title, .ledger-answer) {
+  font-family: var(--ledger-serif);
+  letter-spacing: 0;
+  /* Figures of one height and one width, so a column of amounts can be compared at a glance. */
+  font-variant-numeric: lining-nums tabular-nums;
+}
+[data-look="ledger"] .text-display {
+  font-size: 1.875rem;
+  font-weight: 700;
+}
+[data-look="ledger"] .text-title {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+.ledger-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.ledger-answer {
+  font-size: clamp(1.375rem, 6.7vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* Column headings with the heavier rule under them. */
+.ledger-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--color-ink-500);
+  font-weight: 700;
+  color: var(--color-ink-700);
+}
+
+/* Cards become ruled sections of the same sheet of paper. */
+[data-look="ledger"] .card {
+  border-width: 1px 0;
+  border-color: var(--color-ink-300);
+  background: none;
+  box-shadow: none;
+  padding-inline: 0;
+}
+[data-look="ledger"] .card-list > :not(:last-child) {
+  border-color: var(--color-ink-300);
+}
+[data-look="ledger"] .card-list > * {
+  padding-inline: 0;
+}
+[data-look="ledger"] a > .card {
+  height: 100%;
+  transform: none;
+}
+[data-look="ledger"] a:hover > .card {
+  background: var(--color-ink-100);
+}
+
+[data-look="ledger"] .btn {
+  min-height: 2.75rem;
+}
+[data-look="ledger"] .btn-secondary {
+  --tw-ring-color: var(--color-chama-600);
+  color: var(--color-chama-700);
+  font-weight: 700;
+}
+[data-look="ledger"] .btn-primary {
+  font-weight: 700;
+}
+[data-look="ledger"][data-appearance="dark"] :is(.btn-primary, .btn-danger, .ledger-link-main) {
+  color: #0c1f14;
+}
+.ledger-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  border: 1px solid var(--color-chama-600);
+  font-weight: 700;
+  color: var(--color-chama-700);
+}
+.ledger-link:hover {
+  background: var(--color-chama-50);
+}
+.ledger-link:focus-visible {
+  outline: 2px solid var(--color-chama-600);
+  outline-offset: 2px;
+}
+.ledger-link-main,
+.ledger-link-main:hover {
+  background: var(--color-chama-600);
+  color: #fff;
+}
+[data-look="ledger"] :is(input, select, textarea):not([type="radio"]) {
+  min-height: 2.75rem;
+  border-color: var(--color-ink-400);
+}
+/* Red means money that is owed, so how much has been collected is always green. */
+[data-look="ledger"] .meter {
+  border-radius: 0;
+  background: var(--color-ink-200);
+}
+[data-look="ledger"] .meter > * {
+  border-radius: 0;
+  background: var(--color-chama-600);
+}
+[data-look="ledger"] .meter-share {
+  color: var(--color-ink-700);
+}
+[data-look="ledger"] header {
+  background: var(--color-surface);
+  backdrop-filter: none;
+  border-color: var(--color-ink-500);
+}
+
+/* A payment is a name with its amount, then what is left to do, never a row dragged sideways. */
+[data-look="ledger"] .payment-row {
+  min-width: 0;
+  flex-wrap: wrap;
+  row-gap: 0.375rem;
+}
+[data-look="ledger"] .payment-row > :first-child {
+  flex: 1 1 calc(100% - 9rem);
+}
+[data-look="ledger"] .payment-row p {
+  white-space: normal;
+}
+[data-look="ledger"] .payment-row > :last-child {
+  display: contents;
+}
+[data-look="ledger"] .payment-row > :last-child > :empty {
+  display: none;
+}
+/* The three buttons above the form already close it. */
+[data-look="ledger"] [aria-label="Close form"] {
+  display: none;
+}
+
+/* The statement: no tiles, and the closing figure underlined twice, as in an account book. */
+[data-look="ledger"] .statement-tiles {
+  display: none;
+}
+[data-look="ledger"] .kitty {
+  padding: 0;
+  background: none;
+}
+[data-look="ledger"] .kitty > div {
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--color-ink-300);
+}
+[data-look="ledger"] .kitty > div:last-child {
+  font-size: 1.125rem;
+}
+[data-look="ledger"] .kitty > div:last-child dd {
+  font-size: 1.375rem;
+  color: var(--color-chama-700);
+  border-bottom: 3px double currentColor;
+}
+
+/* On a phone the sections sit under the thumb; on a wide screen they stay the rail they were. */
+@media (width < 64rem) {
+  [data-look="ledger"] .side-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    margin: 0;
+    gap: 0;
+    justify-content: space-between;
+    padding: 0 0.5rem env(safe-area-inset-bottom);
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-ink-500);
+  }
+  [data-look="ledger"] .side-nav > button {
+    flex: 1 1 auto;
+    min-height: 3.25rem;
+    justify-content: center;
+    gap: 0;
+    padding: 0 0.25rem;
+    border-radius: 0;
+    border-top: 3px solid transparent;
+    background: none;
+    font-size: clamp(0.8125rem, 3.7vw, 0.9375rem);
+  }
+  [data-look="ledger"] .side-nav > button[aria-selected="true"] {
+    border-top-color: var(--color-chama-600);
+    font-weight: 700;
+  }
+  /* Words only: five icons beside five words do not fit, and the words say it. */
+  [data-look="ledger"] .side-nav > button > :is(svg, .tnum) {
+    display: none;
+  }
+  [data-look="ledger"] main {
+    padding-bottom: 6rem;
+  }
+}

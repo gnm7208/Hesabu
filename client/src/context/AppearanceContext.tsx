@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   APPEARANCE_KEY,
   AppearanceContext,
+  LOOK_KEY,
   type Appearance,
+  type Look,
 } from "./appearance";
 
 function readStored(): Appearance {
@@ -15,8 +17,17 @@ function readStored(): Appearance {
   }
 }
 
+function readLook(): Look {
+  try {
+    return localStorage.getItem(LOOK_KEY) === "ledger" ? "ledger" : "classic";
+  } catch {
+    return "classic";
+  }
+}
+
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [appearance, setAppearanceState] = useState<Appearance>(readStored);
+  const [look, setLookState] = useState<Look>(readLook);
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false,
   );
@@ -41,6 +52,10 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.colorScheme = resolved;
   }, [resolved]);
 
+  useEffect(() => {
+    document.documentElement.dataset.look = look;
+  }, [look]);
+
   const setAppearance = useCallback((next: Appearance) => {
     setAppearanceState(next);
     try {
@@ -51,8 +66,18 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const setLook = useCallback((next: Look) => {
+    setLookState(next);
+    try {
+      if (next === "classic") localStorage.removeItem(LOOK_KEY);
+      else localStorage.setItem(LOOK_KEY, next);
+    } catch {
+      // As above: it lasts for this visit only.
+    }
+  }, []);
+
   return (
-    <AppearanceContext.Provider value={{ appearance, resolved, setAppearance }}>
+    <AppearanceContext.Provider value={{ appearance, resolved, setAppearance, look, setLook }}>
       {children}
     </AppearanceContext.Provider>
   );

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { LookPicker } from "../components/ui/LookToggle";
 import { ErrorNote } from "../components/ui/Feedback";
 import { Field, Input } from "../components/ui/Input";
 import { useAuth } from "../hooks/useAuth";
@@ -67,6 +68,11 @@ export function Account() {
             {user.phone && <p className="text-sm text-ink-500">{user.phone}</p>}
           </div>
         </div>
+      </Card>
+
+      <Card className="animate-rise mt-6 p-5" style={{ animationDelay: "90ms" }}>
+        <h2 className="text-title mb-3 text-ink-900">How Hesabu looks on this device</h2>
+        <LookPicker />
       </Card>
 
       <Card className="animate-rise mt-6 border-red-200/70 p-5" style={{ animationDelay: "120ms" }}>

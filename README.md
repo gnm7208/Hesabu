@@ -171,6 +171,21 @@ and disappear against a dark ground.
 An inline script in `index.html` applies the stored preference before first paint;
 without it dark-mode users get a white flash on every load.
 
+### A second look: Paper ledger
+
+The book button in the header (or **Your account → How Hesabu looks**) switches the whole app to a
+second design and back. The first design, *Classic*, is the main one and stays the default; the choice
+is remembered per browser.
+
+*Paper ledger* was drawn in Google Stitch: ruled lines instead of cards, a serif for headings and
+amounts, larger text, and the answer first ("5 of 6 members are behind. Ksh 30,000 is still to come
+in."). Members and what each one owes are one page, each member opens to their own page, and on a phone
+the sections sit along the bottom. Chama themes belong to Classic; the ledger is one green for all.
+
+It is token overrides plus a few flattening rules in [`client/src/ledger.css`](client/src/ledger.css),
+all under `[data-look="ledger"]`, and three components in `client/src/components/ledger/`. Everything
+else is shared with Classic.
+
 ## Deployment
 
 | Piece | Where | Config |

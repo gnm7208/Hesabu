@@ -6,6 +6,7 @@ import {
   useImportContributions,
   useResolveContribution,
 } from "../../hooks/useContributions";
+import { useAppearance } from "../../hooks/useAppearance";
 import { useMembers } from "../../hooks/useMembers";
 import { ApiError } from "../../lib/api";
 import { formatCents, parseToCents } from "../../lib/money";
@@ -34,7 +35,11 @@ export function ContributionsPanel({
   // one row the treasurer is scanning for.
   const showResolveSlot =
     isTreasurer && (contributions ?? []).some((c) => c.match_confidence === "unmatched");
-  const [entry, setEntry] = useState<"import" | "statement" | "manual" | null>(null);
+  const { look } = useAppearance();
+  // The ledger look opens with the box ready to paste into.
+  const [entry, setEntry] = useState<"import" | "statement" | "manual" | null>(
+    look === "ledger" && isTreasurer ? "import" : null,
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -92,7 +97,7 @@ export function ContributionsPanel({
               <div
                 key={c.id}
                 className={
-                  "animate-rise flex min-w-[38rem] items-center justify-between gap-3 px-4 py-3.5 " +
+                  "payment-row animate-rise flex min-w-[38rem] items-center justify-between gap-3 px-4 py-3.5 " +
                   "transition-colors duration-150 first:rounded-t-xl last:rounded-b-xl " +
                   // The one row a treasurer must act on gets a persistent tint, so it
                   // stays findable while scanning a long ledger.
@@ -204,7 +209,7 @@ function ImportForm({ groupId }: { groupId: string }) {
         </div>
       )}
       {result && (
-        <div className="mt-3 rounded-md bg-ink-50 p-3 text-sm text-ink-600">
+        <div role="status" className="mt-3 rounded-md bg-ink-50 p-3 text-sm text-ink-600">
           <p>
             Imported {result.imported.length}, {result.duplicate_count} duplicate(s) skipped.
           </p>
@@ -226,10 +231,19 @@ function ImportForm({ groupId }: { groupId: string }) {
   );
 }
 
-function ManualAddForm({ groupId, currency }: { groupId: string; currency: string }) {
+export function ManualAddForm({
+  groupId,
+  currency,
+  member = "",
+}: {
+  groupId: string;
+  currency: string;
+  /** Already chosen when the form opens from that member's own page. */
+  member?: string;
+}) {
   const addContribution = useAddContribution(groupId);
   const { data: members } = useMembers(groupId);
-  const [memberId, setMemberId] = useState("");
+  const [memberId, setMemberId] = useState(member);
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<ContributionMethod>("cash");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));

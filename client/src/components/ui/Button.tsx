@@ -31,7 +31,7 @@ export function Button({
   return (
     <button
       className={
-        "inline-flex items-center justify-center font-medium " +
+        `btn btn-${variant} inline-flex items-center justify-center font-medium ` +
         // Only transform and colour animate — both compositor-friendly. `all` would
         // sweep in layout properties and cost a frame on every hover.
         "transition-[transform,background-color,box-shadow,color] duration-150 ease-out-strong " +

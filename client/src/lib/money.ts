@@ -6,6 +6,11 @@ export function formatCents(cents: number, currency = "KES"): string {
   }).format(cents / 100);
 }
 
+/** As in an account book: "Ksh 2,000", and cents only when there are some. */
+export function formatCentsPlain(cents: number, currency = "KES"): string {
+  return cents % 100 === 0 ? formatCentsShort(cents, currency) : formatCents(cents, currency);
+}
+
 /** "2,000" / "2000.50" -> cents. Throws on anything that isn't a clean amount. */
 export function parseToCents(input: string): number {
   const cleaned = input.replace(/,/g, "").trim();

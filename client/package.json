@@ -11,6 +11,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/crimson-pro": "^6.0.2",
+    "@fontsource/lato": "^6.0.2",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-query": "^5.102.8",
     "lucide-react": "^1.35.0",

@@ -1,5 +1,6 @@
 import { ChevronRight, FileText, Share2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { useAppearance } from "../../hooks/useAppearance";
 import { useGenerateStatement, useStatements } from "../../hooks/useStatements";
 import { ApiError } from "../../lib/api";
 import { formatDay } from "../../lib/dates";
@@ -209,6 +210,7 @@ function StatementDetail({
 }) {
   const { summary } = statement;
   const kitty = kittyRows(summary);
+  const { look } = useAppearance();
   const [note, setNote] = useState("");
 
   async function share() {
@@ -235,7 +237,7 @@ function StatementDetail({
           Close
         </button>
       </div>
-      <dl className="mb-5 grid grid-cols-3 gap-2.5 text-sm">
+      <dl className="statement-tiles mb-5 grid grid-cols-3 gap-2.5 text-sm">
         <div className="rounded-lg bg-ink-50 px-2 py-2.5 sm:px-3">
           <dt className="text-xs text-ink-500">Collected</dt>
           <dd className="tnum mt-0.5 font-semibold text-ink-900">
@@ -269,13 +271,19 @@ function StatementDetail({
               <td className="tnum py-2 text-right font-medium text-ink-700">{formatCents(row.paid_cents, currency)}</td>
             </tr>
           ))}
+          {look === "ledger" && summary.unmatched_cents > 0 && (
+            <tr className="border-t border-ink-200/60 text-ink-600">
+              <td className="py-2">No member yet</td>
+              <td className="tnum py-2 text-right">{formatCents(summary.unmatched_cents, currency)}</td>
+            </tr>
+          )}
         </tbody>
       </table>
       <Moves title="Payouts" lines={summary.payouts} currency={currency} />
       <Moves title="Loans given" lines={summary.loans} currency={currency} />
       <Moves title="Loan repayments" lines={summary.repayments} currency={currency} />
       {kitty && (
-        <dl className="mt-5 rounded-lg bg-ink-50 px-3 py-2 text-sm">
+        <dl className="kitty mt-5 rounded-lg bg-ink-50 px-3 py-2 text-sm">
           {kitty.map((row, i) => (
             <div
               key={row.label}
@@ -293,7 +301,7 @@ function StatementDetail({
         </dl>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button variant="secondary" onClick={share}>
+        <Button variant={look === "ledger" ? "primary" : "secondary"} onClick={share}>
           <Share2 size={15} />
           Share with the group
         </Button>
