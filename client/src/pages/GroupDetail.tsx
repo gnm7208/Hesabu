@@ -146,7 +146,14 @@ export function GroupDetail() {
           {tab === "contributions" && (
             <ContributionsPanel groupId={groupId} group={group} isTreasurer={isTreasurer} />
           )}
-          {tab === "arrears" && <ArrearsPanel groupId={groupId} currency={group.currency} />}
+          {tab === "arrears" && (
+            <ArrearsPanel
+              groupId={groupId}
+              groupName={group.name}
+              currency={group.currency}
+              isTreasurer={isTreasurer}
+            />
+          )}
           {tab === "payouts" && <PayoutsPanel group={group} isTreasurer={isTreasurer} />}
           {tab === "loans" && <LoansPanel group={group} isTreasurer={isTreasurer} />}
           {tab === "statements" && (

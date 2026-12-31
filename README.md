@@ -64,7 +64,10 @@ reconciliation is the part nobody has solved.
 - Run the **merry-go-round**: set the order, see who is next, record each payout
 - Track **loans** to members: interest, repayments, what is left and what is overdue
 - Generate an immutable **statement** snapshot (period totals, per-member breakdown, arrears)
-  that the treasurer can share with the group.
+  that the treasurer can share with the group. One tap makes it for last month, last year or
+  this year so far.
+- **Remind** a member who is behind: a WhatsApp message or SMS opens with the amounts filled in,
+  and the treasurer presses send. Hesabu itself never sends anything.
 - **Installable app** — Hesabu is a PWA (manifest + offline app shell) and is packaged for
   Android and the Microsoft Store from the same build; see [Install as an app](#install-as-an-app).
 

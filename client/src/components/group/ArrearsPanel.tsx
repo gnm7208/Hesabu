@@ -1,10 +1,49 @@
-import { CheckCircle2, Users } from "lucide-react";
+import { CheckCircle2, MessageCircle, MessageSquare, Users } from "lucide-react";
 import { useArrears } from "../../hooks/useContributions";
 import { formatCents } from "../../lib/money";
+import { reminderLinks, reminderText } from "../../lib/reminder";
+import type { ArrearsRow } from "../../lib/types";
 import { Card } from "../ui/Card";
 import { EmptyState, SkeletonRows } from "../ui/Feedback";
 
-export function ArrearsPanel({ groupId, currency }: { groupId: string; currency: string }) {
+const linkClass =
+  "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-ink-700 ring-1 ring-inset ring-ink-200 " +
+  "transition-colors duration-150 hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chama-500/40";
+
+function Remind({ row, groupName, currency }: { row: ArrearsRow; groupName: string; currency: string }) {
+  const links = reminderLinks(row.phone, reminderText(row, groupName, currency));
+  if (!links) return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      <a
+        className={linkClass}
+        href={links.whatsapp}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`Remind ${row.full_name} on WhatsApp`}
+      >
+        <MessageCircle size={14} />
+        WhatsApp
+      </a>
+      <a className={linkClass} href={links.sms} aria-label={`Remind ${row.full_name} by SMS`}>
+        <MessageSquare size={14} />
+        SMS
+      </a>
+    </div>
+  );
+}
+
+export function ArrearsPanel({
+  groupId,
+  groupName,
+  currency,
+  isTreasurer,
+}: {
+  groupId: string;
+  groupName: string;
+  currency: string;
+  isTreasurer: boolean;
+}) {
   const { data: arrears, isLoading } = useArrears(groupId);
 
   if (isLoading) {
@@ -43,6 +82,7 @@ export function ArrearsPanel({ groupId, currency }: { groupId: string; currency:
           <>
             <span className="font-semibold text-ink-900">{behind}</span>
             {behind === 1 ? " member is" : " members are"} behind schedule.
+            {isTreasurer && " The buttons open a reminder for you to send."}
           </>
         )}
       </p>
@@ -67,6 +107,7 @@ export function ArrearsPanel({ groupId, currency }: { groupId: string; currency:
                   {" · Paid "}
                   <span className="tnum">{formatCents(row.paid_cents, currency)}</span>
                 </p>
+                {owing && isTreasurer && <Remind row={row} groupName={groupName} currency={currency} />}
               </div>
               {owing ? (
                 <span className="tnum shrink-0 text-sm font-semibold text-red-600">

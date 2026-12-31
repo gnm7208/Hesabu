@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from server.extensions import db
 from server.models import (
@@ -12,7 +12,7 @@ from server.models import (
 )
 from server.schemas.statement import StatementCreateSchema
 from server.utils.errors import APIError, NotFoundError
-from server.utils.schedule import periods_elapsed
+from server.utils.schedule import periods_elapsed, today_in_kenya
 
 
 def _money_moved(group_id, start, end):
@@ -98,11 +98,26 @@ class StatementService:
             else:
                 unmatched_cents += c.amount_cents
 
-        periods_in_range = periods_elapsed(
-            period_start_dt, period_end_dt, group.contribution_frequency
+        # Nobody owes for months before they joined, or for months still to come. Someone
+        # whose older payments were imported has been a member since the first of them.
+        first_paid = dict(
+            db.session.query(Contribution.group_member_id, db.func.min(Contribution.contributed_at))
+            .filter(Contribution.group_id == group_id)
+            .group_by(Contribution.group_member_id)
+            .all()
         )
-        expected_per_member = periods_in_range * group.contribution_amount_cents
+        until = min(period_end_dt, datetime.combine(today_in_kenya(), datetime.max.time()))
 
+        def expected_from(member):
+            # Joining is stamped in UTC, payments in Kenyan time.
+            joined = member.joined_at + timedelta(hours=3)
+            since = min(joined, first_paid.get(member.id, joined))
+            periods = periods_elapsed(
+                max(period_start_dt, since), until, group.contribution_frequency
+            )
+            return periods * group.contribution_amount_cents
+
+        total_expected_cents = 0
         per_member = []
         arrears = []
         for member in members:
@@ -115,7 +130,9 @@ class StatementService:
                     "paid_cents": paid,
                 }
             )
-            member_arrears = max(0, expected_per_member - paid)
+            expected = expected_from(member)
+            total_expected_cents += expected
+            member_arrears = max(0, expected - paid)
             if member_arrears > 0:
                 arrears.append(
                     {
@@ -135,7 +152,7 @@ class StatementService:
             "period_start": period_start.isoformat(),
             "period_end": period_end.isoformat(),
             "total_collected_cents": total_collected_cents,
-            "total_expected_cents": expected_per_member * len(members),
+            "total_expected_cents": total_expected_cents,
             "unmatched_cents": unmatched_cents,
             "per_member": per_member,
             "arrears": arrears,

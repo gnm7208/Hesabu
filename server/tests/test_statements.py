@@ -1,4 +1,5 @@
 from server.tests.helpers import add_member, auth_headers, create_group, register_user
+from server.utils.schedule import today_in_kenya
 
 
 def test_generate_statement_summarizes_period(client):
@@ -169,3 +170,39 @@ def test_statement_period_must_run_forwards(client):
         json={"period_start": "2026-08-31", "period_end": "2026-08-01"},
     )
     assert resp.status_code == 400
+
+
+def test_nobody_owes_for_months_before_they_joined_or_months_to_come(client):
+    token, _ = register_user(client, "yearend@example.com")
+    group = create_group(client, token, amount_cents=100000, frequency="monthly")
+    grace = add_member(client, token, group["id"], full_name="Grace Wanjiru", phone="0722111222")
+    year = today_in_kenya().year
+
+    def summary_of(start, end):
+        return client.post(
+            f"/api/v1/groups/{group['id']}/statements",
+            headers=auth_headers(token),
+            json={"period_start": start, "period_end": end},
+        ).get_json()["summary"]
+
+    # Both joined just now: one month each, though the year has twelve.
+    this_year = summary_of(f"{year}-01-01", f"{year}-12-31")
+    assert this_year["total_expected_cents"] == 200000
+    assert {row["arrears_cents"] for row in this_year["arrears"]} == {100000}
+
+    # An imported payment shows that Grace was there from November.
+    client.post(
+        f"/api/v1/groups/{group['id']}/contributions",
+        headers=auth_headers(token),
+        json={
+            "group_member_id": grace["id"],
+            "amount_cents": 100000,
+            "method": "cash",
+            "contributed_at": f"{year - 1}-11-20T09:00:00",
+        },
+    )
+    last_year = summary_of(f"{year - 1}-01-01", f"{year - 1}-12-31")
+    assert last_year["total_expected_cents"] == 200000
+    assert [(r["full_name"], r["arrears_cents"]) for r in last_year["arrears"]] == [
+        ("Grace Wanjiru", 100000)
+    ]

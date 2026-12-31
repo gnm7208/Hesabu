@@ -4,6 +4,7 @@ import { useGenerateStatement, useStatements } from "../../hooks/useStatements";
 import { ApiError } from "../../lib/api";
 import { formatDay } from "../../lib/dates";
 import { formatCents, formatCentsShort } from "../../lib/money";
+import { usualPeriods } from "../../lib/periods";
 import { kittyRows, statementText } from "../../lib/statementText";
 import type { Statement, StatementLine } from "../../lib/types";
 import { Button } from "../ui/Button";
@@ -27,7 +28,7 @@ export function StatementsPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      {isTreasurer && <GenerateForm groupId={groupId} />}
+      {isTreasurer && <GenerateForm groupId={groupId} onDone={setSelected} />}
 
       {isLoading && (
         <Card className="px-4 py-0">
@@ -94,17 +95,22 @@ export function StatementsPanel({
   );
 }
 
-function GenerateForm({ groupId }: { groupId: string }) {
+function GenerateForm({
+  groupId,
+  onDone,
+}: {
+  groupId: string;
+  onDone: (statement: Statement) => void;
+}) {
   const generateStatement = useGenerateStatement(groupId);
   const [periodStart, setPeriodStart] = useState("");
   const [periodEnd, setPeriodEnd] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function generate(start: string, end: string) {
     setError(null);
     try {
-      await generateStatement.mutateAsync({ period_start: periodStart, period_end: periodEnd });
+      onDone(await generateStatement.mutateAsync({ period_start: start, period_end: end }));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't generate statement");
     }
@@ -112,7 +118,25 @@ function GenerateForm({ groupId }: { groupId: string }) {
 
   return (
     <Card>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-sm text-ink-500">Make one for</span>
+        {usualPeriods().map((period) => (
+          <Button
+            key={period.label}
+            variant="secondary"
+            disabled={generateStatement.isPending}
+            onClick={() => generate(period.start, period.end)}
+          >
+            {period.label}
+          </Button>
+        ))}
+      </div>
+      <form
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          void generate(periodStart, periodEnd);
+        }}
+        className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <Field label="Period start">
           <Input
             type="date"

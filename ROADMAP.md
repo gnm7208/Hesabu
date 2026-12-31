@@ -30,6 +30,9 @@
 - [x] Loans, payouts and the opening and closing kitty in the period statement, with sharing
 - [ ] WhatsApp Business API front-end so the treasurer never leaves WhatsApp
 - [x] M-PESA statement upload, PDF or CSV, read in the browser
+- [x] Year-end and last-month statements in one tap, without charging members for months before
+  they joined or months to come
+- [x] Arrears reminders by WhatsApp or SMS, sent by the treasurer from their own phone
 - [ ] Try the statement upload on several real Safaricom statements (only made-up ones so far)
 - [ ] Freemium billing per group
 
