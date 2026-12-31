@@ -72,7 +72,8 @@ with no CORS-credentials/CSRF-cookie complexity.
 ## Distribution ($0 path)
 
 - [x] PWA (manifest, offline shell, icons, brand mark), assetlinks, privacy policy, TWA project
-- [ ] Deploy → GitHub Release (APK) → Microsoft Store (PWABuilder) → Amazon / Samsung
+- [x] Deploy, and GitHub Release (APK)
+- [ ] Microsoft Store (PWABuilder) → Amazon / Samsung
 - [ ] Google Play after the one-time $25 registration (12 testers × 14 days closed test first)
 - [x] In-app account deletion (`DELETE /api/v1/auth/me`, Account page)
 - [x] API keep-alive (`.github/workflows/keepalive.yml`, 10-minute ping)
